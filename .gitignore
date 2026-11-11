@@ -8,3 +8,6 @@ next-env.d.ts
 *.tsbuildinfo
 storage/
 backups/
+.env*
+!.env.example
+uploads/

@@ -24,7 +24,7 @@
 ### Phase 1: Foundation, Database Schema, Seed Engine & Financial Math (`[ ]`)
 **Required Context Files:** `docs/01-domain-and-financial-rules.md`, `docs/02-database-and-ledger-schema.md`, `docs/06-architecture-and-infra.md`
 
-* [ ] **1.1 Project Scaffolding & Strict Environment Setup**
+* [x] **1.1 Project Scaffolding & Strict Environment Setup**
   * Initialize Next.js 15+ (App Router, TypeScript `strict: true`, Tailwind CSS, `shadcn/ui`, `lucide-react`, `recharts`, `decimal.js`, `zod`, `react-hook-form`, `@tanstack/react-query`, `exceljs`, `@react-pdf/renderer`, `qrcode.react`, `node-cron`).
   * Configure `Inter` and `Noto_Sans_Bengali` fonts in `src/app/layout.tsx` with `tabular-nums` utility classes.
   * Implement `src/env.ts` with strict Zod validation for `DATABASE_URL`, `AUTH_SECRET`, `VAULT_MASTER_KEY` ($64$ hex chars), and SMS/Storage variables.
