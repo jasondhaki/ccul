@@ -1,0 +1,1006 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ============================================================================
+// 1. AUTHENTICATION, RBAC, PARISH/AREA ISOLATION & SYSTEM SETTINGS
+// ============================================================================
+
+enum Role {
+  SUPER_ADMIN // President / General Secretary: Full access, Vault reveal, Reversals, Approvals
+  MANAGER // Office Manager: Approvals, Batch Reconciliation, Interest & Year-End runs
+  ACCOUNTANT // Senior Accountant: Receipts, Payment Vouchers, Member Onboarding, Reports
+  TELLER // Counter Teller: 15-Code Daily Collection Receipts, Member Lookup, Daily Scroll
+  FIELD_OFFICER // Math Kormi: Scoped strictly to assigned Area/Parish & Pending Collection Batches
+  AUDITOR // Read-Only Committee Member / External Auditor: Zero mutation permissions
+}
+
+enum StaffStatus {
+  ACTIVE
+  SUSPENDED
+  TERMINATED
+}
+
+enum Language {
+  en
+  bn
+}
+
+model User {
+  id                String      @id @default(cuid())
+  username          String      @unique
+  email             String?     @unique
+  passwordHash      String // bcrypt (cost factor >= 12)
+  pinHash           String? // 6-digit PIN hash for Credential Vault reveal & high-value overrides
+  fullNameEn        String
+  fullNameBn        String?
+  phone             String?
+  role              Role        @default(ACCOUNTANT)
+  status            StaffStatus @default(ACTIVE)
+  tokenVersion      Int         @default(1) // Incremented on SUSPEND/TERMINATE to instantly revoke JWTs
+  preferredLanguage Language    @default(en)
+  signatureUrl      String?
+  assignedAreaId    String?
+  assignedArea      AreaCenter? @relation("AssignedFieldOfficers", fields: [assignedAreaId], references: [id])
+  lastLoginAt       DateTime?
+  createdAt         DateTime    @default(now())
+  updatedAt         DateTime    @updatedAt
+
+  assignedMembers    Member[]               @relation("MemberFieldOfficer")
+  collectedReceipts  CollectionReceipt[]    @relation("ReceiptCollector")
+  reversedReceipts   CollectionReceipt[]    @relation("ReceiptReverser")
+  paymentVouchers    PaymentVoucher[]       @relation("VoucherPreparer")
+  approvedVouchers   PaymentVoucher[]       @relation("VoucherApprover")
+  collectionBatches  CollectionBatch[]      @relation("BatchOfficer")
+  verifiedBatches    CollectionBatch[]      @relation("BatchVerifier")
+  subLedgerEntries   SubLedgerTransaction[] @relation("SubLedgerActor")
+  journalEntries     JournalEntry[]         @relation("JournalCreator")
+  updatedCredentials CredentialVault[]      @relation("CredentialUpdater")
+  auditLogs          AuditLog[]
+
+  @@index([role, status])
+  @@index([assignedAreaId])
+}
+
+model AreaCenter {
+  id         String   @id @default(cuid())
+  areaCode   String   @unique // e.g., "AREA-01", "TEJGAON", "RAJABAZAR"
+  nameEn     String // e.g., "West Rajabazar & Indira Road Zone"
+  nameBn     String // e.g., "পশ্চিম রাজাবাজার ও ইন্দিরা রোড জোন"
+  churchName String // Associated Parish / Church (মণ্ডলী)
+  meetingDay String? // Optional weekly collection day (e.g., "MONDAY")
+  isActive   Boolean  @default(true)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  officers User[]   @relation("AssignedFieldOfficers")
+  members  Member[]
+}
+
+model SystemSetting {
+  id                           String    @id @default("default")
+  orgNameEn                    String    @default("Christian Mitobayee Co-operative Credit Union Ltd.")
+  orgNameBn                    String    @default("খ্রীষ্টিয়ান মিতব্যয়ী কো-অপারেটিভ ক্রেডিট ইউনিয়ন লিঃ")
+  addressEn                    String    @default("70-D/1, Indira Road (West Rajabazar), Sher-e-Bangla Nagar, Dhaka-1207")
+  addressBn                    String    @default("৭০-ডি/১, ইন্দিরা রোড (পশ্চিম রাজাবাজার), শেরে-বাংলা নগর, ঢাকা-১২০৭")
+  phone                        String    @default("01731402777")
+  email                        String    @default("mitobayee@yahoo.com")
+  establishedYear              String    @default("1991")
+  regNo                        String    @default("164/2001")
+  amendedRegNo                 String    @default("69/2010")
+  generalSavingsMinDeposit     Decimal   @default(20.00) @db.Decimal(15, 2)
+  generalSavingsAnnualRate     Decimal   @default(6.00) @db.Decimal(5, 2) // 6.00% per annum
+  shareUnitValue               Decimal   @default(100.00) @db.Decimal(15, 2) // 100 BDT per share
+  mandatoryMonthlyShareAmt     Decimal   @default(100.00) @db.Decimal(15, 2)
+  defaultShareFineAmt          Decimal   @default(10.00) @db.Decimal(15, 2) // Code 05 default fine
+  defaultLoanFineRate          Decimal   @default(2.00) @db.Decimal(5, 2) // Code 06 default % on overdue
+  defaultSavingsFinePerHundred Decimal   @default(2.00) @db.Decimal(5, 2) // Code 09: 2 BDT per 100 BDT
+  gracePeriodEndDay            Int       @default(10) // 1st to 10th of month is fine-free
+  defaulterMonthsThreshold     Int       @default(3) // 3 consecutive missed months = DEFAULTER
+  statutoryReservePercent      Decimal   @default(15.00) @db.Decimal(5, 2) // BD Co-op Act: min 15% of Net Surplus
+  coopDevFundPercent           Decimal   @default(3.00) @db.Decimal(5, 2) // BD Co-op Act: 3% Co-op Dev Fund
+  nextReceiptNumber            Int       @default(20268)
+  nextVoucherNumber            Int       @default(10001)
+  currentFiscalYear            Int       @default(2026)
+  closedThroughDate            DateTime? @db.Date // Blocks backdated entries on or before this date
+  smsNotificationsEnabled      Boolean   @default(true)
+  emailNotificationsEnabled    Boolean   @default(true)
+  updatedAt                    DateTime  @updatedAt
+}
+
+model HolidayCalendar {
+  id          String   @id @default(cuid())
+  holidayDate DateTime @unique @db.Date
+  titleEn     String
+  titleBn     String
+  isFriday    Boolean  @default(false)
+  createdAt   DateTime @default(now())
+}
+
+// ============================================================================
+// 2. MEMBER (SODOSSHO) KYC, NOMINEES & SHARE CAPITAL
+// ============================================================================
+
+enum MemberStatus {
+  ACTIVE
+  INACTIVE
+  SUSPENDED
+  BLACKLISTED
+  CLOSED
+  DECEASED
+}
+
+enum Gender {
+  MALE
+  FEMALE
+  OTHER
+}
+
+model Member {
+  id                  String       @id @default(cuid())
+  memberNumber        String       @unique // সদস্য নং (e.g., "1042" or "CMCCUL-1042")
+  passbookNumber      String?      @unique // পাশবই নং
+  fullNameEn          String
+  fullNameBn          String
+  fatherOrHusbandName String
+  motherName          String
+  dateOfBirth         DateTime     @db.Date
+  gender              Gender       @default(MALE)
+  nationality         String       @default("Bangladeshi")
+  birthPlace          String?
+  religion            String       @default("Christianity")
+  churchName          String // মণ্ডলী (Parish / Church)
+  areaId              String?
+  area                AreaCenter?  @relation(fields: [areaId], references: [id])
+  assignedOfficerId   String?
+  assignedOfficer     User?        @relation("MemberFieldOfficer", fields: [assignedOfficerId], references: [id])
+  profession          String?
+  workplaceAddress    String?
+  presentAddress      String
+  permanentAddress    String
+  mobileNumber        String // Validated ^01[3-9]\d{8}$
+  secondaryPhone      String?
+  email               String?
+  nidOrBirthCertNo    String? // Validated 10, 13, or 17 digits
+  bloodGroup          String?
+  photoUrl            String? // Passport aspect ratio 3.5cm x 4.5cm
+  signatureUrl        String? // নমুনা স্বাক্ষর displayed during withdrawals
+  admissionDate       DateTime     @default(now()) @db.Date
+  closedDate          DateTime?    @db.Date
+  status              MemberStatus @default(ACTIVE)
+  notes               String?
+  createdAt           DateTime     @default(now())
+  updatedAt           DateTime     @updatedAt
+
+  nominees         Nominee[]
+  shareAccount     ShareAccount?
+  savingsAccounts  SavingsAccount[]
+  termDeposits     TermDepositAccount[]
+  fdrAccounts      FdrAccount[]
+  loans            LoanAccount[]
+  leases           LeaseAccount[]
+  guaranteesGiven  LoanGuarantor[]        @relation("GuarantorMember")
+  receipts         CollectionReceipt[]
+  paymentVouchers  PaymentVoucher[]
+  batchItems       CollectionBatchItem[]
+  subLedgerEntries SubLedgerTransaction[]
+  notifications    NotificationLog[]
+
+  @@index([memberNumber])
+  @@index([mobileNumber])
+  @@index([fullNameEn])
+  @@index([fullNameBn])
+  @@index([assignedOfficerId, status])
+  @@index([areaId, status])
+}
+
+model Nominee {
+  id              String   @id @default(cuid())
+  memberId        String
+  member          Member   @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  targetAccountNo String? // Null = default member-level nominee; non-null = overrides specific account
+  fullName        String
+  relationship    String
+  address         String
+  phone           String?
+  nidOrBirthCert  String?
+  photoUrl        String?
+  sharePercentage Decimal  @db.Decimal(5, 2) // Sum across nominees for a member/account MUST equal 100.00
+  createdAt       DateTime @default(now())
+
+  @@index([memberId])
+}
+
+// Receipt Code 01 (Share Deposit) & Code 05 (Share Fine)
+model ShareAccount {
+  id               String        @id @default(cuid())
+  memberId         String        @unique
+  member           Member        @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  accountNumber    String        @unique // হিসাব নং (e.g., "SH-1042")
+  totalShares      Int           @default(0)
+  totalBalance     Decimal       @default(0.00) @db.Decimal(15, 2)
+  lienLockedAmount Decimal       @default(0.00) @db.Decimal(15, 2) // Pledged for own or guaranteed loans
+  unpaidShareFine  Decimal       @default(0.00) @db.Decimal(15, 2) // Code 05 unpaid fine balance
+  lastDepositDate  DateTime?     @db.Date
+  status           AccountStatus @default(ACTIVE)
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+}
+
+// ============================================================================
+// 3. SAVINGS, MSS, CHILD EDUCATION (CESS) & FDR CONTRACT TABLES
+// ============================================================================
+
+enum AccountStatus {
+  ACTIVE
+  DORMANT
+  DEFAULTER
+  MATURED
+  LIEN_LOCKED
+  CLOSED
+}
+
+// 3A. General Savings Account (সাধারণ সঞ্চয়ী হিসাব - Receipt Code 07)
+model SavingsAccount {
+  id                String        @id @default(cuid())
+  memberId          String
+  member            Member        @relation(fields: [memberId], references: [id])
+  accountNumber     String        @unique // হিসাব নং (e.g., "GS-1042")
+  currentBalance    Decimal       @default(0.00) @db.Decimal(15, 2)
+  lienLockedAmount  Decimal       @default(0.00) @db.Decimal(15, 2) // Locked for loan/guarantor security
+  unpaidDepositFine Decimal       @default(0.00) @db.Decimal(15, 2) // Code 09
+  interestRate      Decimal       @default(6.00) @db.Decimal(5, 2)
+  status            AccountStatus @default(ACTIVE)
+  openedDate        DateTime      @default(now()) @db.Date
+  closedDate        DateTime?     @db.Date
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+
+  dailyBalanceSnapshots SavingsDailyBalance[]
+  interestPostings      SavingsInterestPosting[]
+
+  @@index([memberId, status])
+}
+
+// Daily closing balance snapshot to compute 5th-to-End-of-Month Minimum Balance
+model SavingsDailyBalance {
+  id               String         @id @default(cuid())
+  savingsAccountId String
+  savingsAccount   SavingsAccount @relation(fields: [savingsAccountId], references: [id], onDelete: Cascade)
+  balanceDate      DateTime       @db.Date
+  closingBalance   Decimal        @db.Decimal(15, 2)
+
+  @@unique([savingsAccountId, balanceDate])
+  @@index([balanceDate])
+}
+
+model SavingsInterestPosting {
+  id               String         @id @default(cuid())
+  savingsAccountId String
+  savingsAccount   SavingsAccount @relation(fields: [savingsAccountId], references: [id])
+  fiscalYear       Int
+  halfYearPeriod   String // "JAN_JUN" (Posted June 30) or "JUL_DEC" (Posted Dec 31)
+  qualifyingMonths Json // Stores { "1": "5000.00", "2": "5200.00", ... } min balances
+  annualRateUsed   Decimal        @db.Decimal(5, 2)
+  interestAmount   Decimal        @db.Decimal(15, 2)
+  postedAt         DateTime       @default(now())
+  postedById       String
+  journalEntryId   String?
+
+  @@unique([savingsAccountId, fiscalYear, halfYearPeriod])
+}
+
+// 3B. Monthly Savings Scheme (MSS) & Child Education Savings Scheme (CESS) (Receipt Code 08)
+enum TermSchemeType {
+  MONTHLY_SAVINGS_SCHEME // মাসিক সঞ্চয় প্রকল্প (5 or 10 Years)
+  CHILD_EDUCATION_SAVINGS // শিশু শিক্ষা সঞ্চয়ী প্রকল্প (14 or 21 Years)
+}
+
+enum MaturityCalcMode {
+  EXACT_COMPOUND_FORMULA
+  BYLAW_SLAB_LOOKUP
+}
+
+model SchemeProductConfig {
+  id                    String           @id @default(cuid())
+  productCode           String           @unique // e.g., "MSS-5Y-500", "CESS-14Y-500"
+  nameEn                String
+  nameBn                String
+  schemeType            TermSchemeType
+  calculationMode       MaturityCalcMode @default(BYLAW_SLAB_LOOKUP)
+  tenureYears           Int // 5, 10 (MSS) or 14, 21 (CESS)
+  totalInstallments     Int // 60, 120, 168, 252
+  monthlyInstallment    Decimal          @db.Decimal(15, 2) // 200, 500, 1000, 2000, 5000
+  annualInterestRate    Decimal          @db.Decimal(5, 2)
+  maturityBonusAmount   Decimal          @default(0.00) @db.Decimal(15, 2)
+  guaranteedMaturityAmt Decimal          @db.Decimal(15, 2)
+  lateFeePerHundred     Decimal          @default(2.00) @db.Decimal(5, 2)
+  loanEligibleAfterMos  Int              @default(36) // Eligible for MSS-backed loan after 36 paid installments
+  maxLoanPercentage     Decimal          @default(80.00) @db.Decimal(5, 2)
+  isActive              Boolean          @default(true)
+  createdAt             DateTime         @default(now())
+}
+
+model TermDepositAccount {
+  id                     String         @id @default(cuid())
+  memberId               String
+  member                 Member         @relation(fields: [memberId], references: [id])
+  accountNumber          String         @unique // হিসাব নং (e.g., "MSS-1042-A" or "CESS-1042-A")
+  productConfigId        String?
+  schemeType             TermSchemeType
+  tenureYears            Int // 5, 10, 14, 21
+  monthlyInstallment     Decimal        @db.Decimal(15, 2)
+  totalInstallments      Int // 60, 120, 168, 252
+  paidInstallmentsCount  Int            @default(0)
+  consecutiveMissedCount Int            @default(0) // >= 3 triggers DEFAULTER status & SMS/Email
+  principalDeposited     Decimal        @default(0.00) @db.Decimal(15, 2)
+  accruedInterest        Decimal        @default(0.00) @db.Decimal(15, 2)
+  bonusAmount            Decimal        @default(0.00) @db.Decimal(15, 2)
+  expectedMaturityAmount Decimal        @db.Decimal(15, 2)
+  unpaidLateFine         Decimal        @default(0.00) @db.Decimal(15, 2) // Code 09
+  lienLockedAmount       Decimal        @default(0.00) @db.Decimal(15, 2)
+
+  // Child Education Specific Fields (Mandatory when schemeType == CHILD_EDUCATION_SAVINGS)
+  childFullName           String?
+  childDateOfBirth        DateTime? @db.Date
+  childAgeDaysAtEnroll    Int? // Validated: >= 1 day and <= 12 years
+  birthCertOrSchoolDocUrl String? // জন্মনিবন্ধন বা স্কুলের ভর্তির প্রমাণপত্র
+
+  startDate    DateTime      @db.Date
+  maturityDate DateTime      @db.Date
+  closedDate   DateTime?     @db.Date
+  status       AccountStatus @default(ACTIVE)
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+
+  installmentSchedule TermInstallmentSchedule[]
+  backedLoans         LoanAccount[]             @relation("BackedByTermDeposit")
+
+  @@index([memberId, status])
+  @@index([consecutiveMissedCount, status])
+}
+
+model TermInstallmentSchedule {
+  id                   String             @id @default(cuid())
+  termDepositAccountId String
+  termDepositAccount   TermDepositAccount @relation(fields: [termDepositAccountId], references: [id], onDelete: Cascade)
+  installmentNo        Int // 1 to N
+  billingYear          Int
+  billingMonth         Int // 1 to 12
+  dueDate              DateTime           @db.Date // 10th of the billing month
+  amountDue            Decimal            @db.Decimal(15, 2)
+  amountPaid           Decimal            @default(0.00) @db.Decimal(15, 2)
+  fineAssessed         Decimal            @default(0.00) @db.Decimal(15, 2)
+  finePaid             Decimal            @default(0.00) @db.Decimal(15, 2)
+  status               ScheduleRowStatus  @default(PENDING)
+  isPaid               Boolean            @default(false)
+  paidDate             DateTime?          @db.Date
+
+  @@unique([termDepositAccountId, installmentNo])
+  @@index([dueDate, isPaid])
+  @@index([billingYear, billingMonth, isPaid])
+}
+
+// 3C. Fixed Deposit Receipt (FDR - স্থায়ী আমানত - Receipt Codes 11, 13, 14)
+enum FdrPayoutMode {
+  AT_MATURITY
+  MONTHLY
+  QUARTERLY
+  YEARLY
+}
+
+model FdrAccount {
+  id                String        @id @default(cuid())
+  memberId          String
+  member            Member        @relation(fields: [memberId], references: [id])
+  accountNumber     String        @unique // হিসাব নং / FDR Certificate No (e.g., "FDR-1042-01")
+  principalAmount   Decimal       @db.Decimal(15, 2)
+  tenureMonths      Int // 12, 24, 36, 60, 120
+  interestRate      Decimal       @db.Decimal(5, 2)
+  payoutMode        FdrPayoutMode @default(AT_MATURITY)
+  accruedInterest   Decimal       @default(0.00) @db.Decimal(15, 2)
+  interestPaidOut   Decimal       @default(0.00) @db.Decimal(15, 2)
+  maturityAmount    Decimal       @db.Decimal(15, 2)
+  lienLockedForLoan Boolean       @default(false) // Locked when an FDR-Backed Loan is active
+  startDate         DateTime      @db.Date
+  maturityDate      DateTime      @db.Date
+  closedDate        DateTime?     @db.Date
+  autoRenew         Boolean       @default(false)
+  status            AccountStatus @default(ACTIVE)
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+
+  fdrLoans LoanAccount[] @relation("BackedByFdr")
+
+  @@index([memberId, status])
+  @@index([maturityDate, status])
+}
+
+// ============================================================================
+// 4. LOANS (RIN), ASSET LEASES (IJARA), GUARANTORS & SCHEDULES
+// ============================================================================
+
+enum LoanType {
+  GENERAL_LOAN // সাধারণ ঋণ (Receipt Codes 02, 03, 06)
+  MSS_BACKED_LOAN // মাসিক সঞ্চয়ের বিপরীতে ঋণ (After 36 paid installments)
+  FDR_BACKED_LOAN // স্থায়ী আমানত লোন (Receipt Codes 13 & 14)
+  EMERGENCY_LOAN // জরুরি ঋণ
+}
+
+enum InterestMethod {
+  REDUCING_BALANCE
+  FLAT_RATE
+}
+
+enum ContractLifecycleStatus {
+  DRAFT
+  PENDING_APPROVAL
+  APPROVED
+  ACTIVE
+  OVERDUE
+  DEFAULTER
+  RESTRUCTURED
+  SETTLED
+  REPOSSESSED
+  REJECTED
+}
+
+enum InstallmentFrequency {
+  DAILY
+  WEEKLY
+  BI_WEEKLY
+  MONTHLY
+}
+
+enum ScheduleRowStatus {
+  PENDING
+  PARTIAL
+  PAID
+  OVERDUE
+  WAIVED
+}
+
+model LoanAccount {
+  id                    String              @id @default(cuid())
+  memberId              String
+  member                Member              @relation(fields: [memberId], references: [id])
+  accountNumber         String              @unique // হিসাব নং (e.g., "LN-1042-01" or "FDRLN-1042-01")
+  loanType              LoanType            @default(GENERAL_LOAN)
+  backedByFdrId         String?
+  backedByFdr           FdrAccount?         @relation("BackedByFdr", fields: [backedByFdrId], references: [id])
+  backedByTermDepositId String?
+  backedByTermDeposit   TermDepositAccount? @relation("BackedByTermDeposit", fields: [backedByTermDepositId], references: [id])
+
+  principalApproved     Decimal @db.Decimal(15, 2)
+  principalDisbursed    Decimal @db.Decimal(15, 2)
+  upfrontFeeDeducted    Decimal @default(0.00) @db.Decimal(15, 2)
+  blockedSavingsLinkAmt Decimal @default(0.00) @db.Decimal(15, 2) // Own Share/Savings locked
+  principalPaid         Decimal @default(0.00) @db.Decimal(15, 2)
+  principalOutstanding  Decimal @db.Decimal(15, 2)
+
+  interestRate          Decimal        @db.Decimal(5, 2) // e.g., 12.00% or 13.00%
+  interestMethod        InterestMethod @default(REDUCING_BALANCE)
+  totalExpectedInterest Decimal        @db.Decimal(15, 2)
+  accruedInterest       Decimal        @default(0.00) @db.Decimal(15, 2)
+  interestPaid          Decimal        @default(0.00) @db.Decimal(15, 2)
+  interestWaivedRebate  Decimal        @default(0.00) @db.Decimal(15, 2)
+
+  unpaidLoanFine       Decimal @default(0.00) @db.Decimal(15, 2) // Code 06
+  finePaid             Decimal @default(0.00) @db.Decimal(15, 2)
+  lppfContributionPaid Decimal @default(0.00) @db.Decimal(15, 2) // Code 04
+
+  installmentFrequency   InstallmentFrequency @default(MONTHLY)
+  tenureMonths           Int
+  totalInstallments      Int
+  monthlyInstallmentAmt  Decimal              @db.Decimal(15, 2)
+  paidInstallmentsCount  Int                  @default(0)
+  consecutiveMissedCount Int                  @default(0) // >= 3 triggers DEFAULTER status & SMS/Email
+
+  applicationDate  DateTime                @default(now()) @db.Date
+  approvedAt       DateTime?
+  approvedById     String?
+  disbursementDate DateTime?               @db.Date
+  maturityDate     DateTime?               @db.Date
+  settledDate      DateTime?               @db.Date
+  lifecycleStatus  ContractLifecycleStatus @default(DRAFT)
+  status           AccountStatus           @default(ACTIVE)
+  purpose          String?
+  rejectionReason  String?
+  createdAt        DateTime                @default(now())
+  updatedAt        DateTime                @updatedAt
+
+  guarantors        LoanGuarantor[]
+  repaymentSchedule LoanRepaymentSchedule[]
+
+  @@index([memberId, lifecycleStatus])
+  @@index([consecutiveMissedCount, status])
+}
+
+model LoanGuarantor {
+  id                 String      @id @default(cuid())
+  loanAccountId      String
+  loanAccount        LoanAccount @relation(fields: [loanAccountId], references: [id], onDelete: Cascade)
+  guarantorMemberId  String? // Linked if guarantor is a CMCCUL member
+  guarantorMember    Member?     @relation("GuarantorMember", fields: [guarantorMemberId], references: [id])
+  guarantorName      String
+  guarantorPhone     String
+  guarantorNid       String?
+  guarantorAddress   String?
+  relationship       String?
+  pledgedShareAmount Decimal     @default(0.00) @db.Decimal(15, 2) // Locked in Guarantor's ShareAccount
+  pledgedSavingsAmt  Decimal     @default(0.00) @db.Decimal(15, 2) // Locked in Guarantor's SavingsAccount
+  isLienActive       Boolean     @default(true)
+  signedDeedDocUrl   String?
+  signatureUrl       String?
+  releasedAt         DateTime?
+  createdAt          DateTime    @default(now())
+
+  @@index([loanAccountId])
+  @@index([guarantorMemberId, isLienActive])
+}
+
+model LoanRepaymentSchedule {
+  id            String            @id @default(cuid())
+  loanAccountId String
+  loanAccount   LoanAccount       @relation(fields: [loanAccountId], references: [id], onDelete: Cascade)
+  installmentNo Int
+  billingYear   Int
+  billingMonth  Int
+  dueDate       DateTime          @db.Date // 10th of the month (shifted if holiday)
+  principalDue  Decimal           @db.Decimal(15, 2)
+  interestDue   Decimal           @db.Decimal(15, 2)
+  totalDue      Decimal           @db.Decimal(15, 2)
+  principalPaid Decimal           @default(0.00) @db.Decimal(15, 2)
+  interestPaid  Decimal           @default(0.00) @db.Decimal(15, 2)
+  fineAssessed  Decimal           @default(0.00) @db.Decimal(15, 2)
+  finePaid      Decimal           @default(0.00) @db.Decimal(15, 2)
+  status        ScheduleRowStatus @default(PENDING)
+  isPaid        Boolean           @default(false)
+  paidDate      DateTime?         @db.Date
+
+  @@unique([loanAccountId, installmentNo])
+  @@index([dueDate, status])
+  @@index([billingYear, billingMonth, isPaid])
+}
+
+// 4B. Asset Lease / Hire Purchase (ইজারা / এইচপি - LeaseAccount)
+enum LeaseOwnershipStatus {
+  SAMITI_OWNED
+  TRANSFERRED_TO_MEMBER
+  REPOSSESSED
+}
+
+model LeaseAccount {
+  id                   String                  @id @default(cuid())
+  leaseNumber          String                  @unique // e.g., "LS-1042-01"
+  memberId             String
+  member               Member                  @relation(fields: [memberId], references: [id])
+  assetName            String // e.g., "Bajaj RE 4-Stroke CNG", "Sewing Machine Industrial"
+  assetCategory        String // "VEHICLE", "AGRI_MACHINERY", "COMMERCIAL_EQUIP", "ELECTRONICS"
+  serialOrChassisNo    String?
+  registrationNo       String?
+  vendorName           String?
+  assetCost            Decimal                 @db.Decimal(15, 2) // Purchase price paid by Samiti
+  downPayment          Decimal                 @db.Decimal(15, 2) // Member Bayna / Security Deposit
+  netFinancedAmount    Decimal                 @db.Decimal(15, 2) // assetCost - downPayment
+  totalMarkupProfit    Decimal                 @db.Decimal(15, 2) // Total rental profit markup
+  totalLeaseValue      Decimal                 @db.Decimal(15, 2) // netFinancedAmount + totalMarkupProfit
+  buyoutResidualAmount Decimal                 @default(0.00) @db.Decimal(15, 2)
+  rentalAmount         Decimal                 @db.Decimal(15, 2)
+  rentalFrequency      InstallmentFrequency    @default(MONTHLY)
+  totalRentals         Int
+  paidRentalsCount     Int                     @default(0)
+  totalPaid            Decimal                 @default(0.00) @db.Decimal(15, 2)
+  principalRecovered   Decimal                 @default(0.00) @db.Decimal(15, 2)
+  profitEarned         Decimal                 @default(0.00) @db.Decimal(15, 2)
+  outstandingBalance   Decimal                 @db.Decimal(15, 2)
+  unpaidLeaseFine      Decimal                 @default(0.00) @db.Decimal(15, 2)
+  ownershipStatus      LeaseOwnershipStatus    @default(SAMITI_OWNED)
+  lifecycleStatus      ContractLifecycleStatus @default(DRAFT)
+  contractDocUrl       String?
+  transferCertIssuedAt DateTime?
+  disbursedAt          DateTime?               @db.Date
+  maturityDate         DateTime?               @db.Date
+  approvedById         String?
+  createdAt            DateTime                @default(now())
+  updatedAt            DateTime                @updatedAt
+
+  rentalSchedule LeaseRentalSchedule[]
+
+  @@index([memberId, lifecycleStatus])
+}
+
+model LeaseRentalSchedule {
+  id                String            @id @default(cuid())
+  leaseAccountId    String
+  leaseAccount      LeaseAccount      @relation(fields: [leaseAccountId], references: [id], onDelete: Cascade)
+  installmentNo     Int
+  dueDate           DateTime          @db.Date
+  expectedPrincipal Decimal           @db.Decimal(15, 2)
+  expectedProfit    Decimal           @db.Decimal(15, 2)
+  expectedTotal     Decimal           @db.Decimal(15, 2)
+  paidAmount        Decimal           @default(0.00) @db.Decimal(15, 2)
+  fineAssessed      Decimal           @default(0.00) @db.Decimal(15, 2)
+  finePaid          Decimal           @default(0.00) @db.Decimal(15, 2)
+  status            ScheduleRowStatus @default(PENDING)
+  paidAt            DateTime?
+
+  @@unique([leaseAccountId, installmentNo])
+  @@index([dueDate, status])
+}
+
+// ============================================================================
+// 5. TWO-STAGE FIELD BATCHES, 15-CODE RECEIPTS, VOUCHERS & SUB-LEDGER
+// ============================================================================
+
+enum BatchStatus {
+  OPEN
+  SUBMITTED
+  VERIFIED
+  DISCREPANCY
+}
+
+// Stage 1 Field Officer Collection Batch (Before Manager Verification)
+model CollectionBatch {
+  id                 String      @id @default(cuid())
+  batchNumber        String      @unique // e.g., "BATCH-20261111-FO1"
+  officerId          String
+  officer            User        @relation("BatchOfficer", fields: [officerId], references: [id])
+  areaId             String?
+  collectionDate     DateTime    @db.Date
+  totalExpectedCash  Decimal     @default(0.00) @db.Decimal(15, 2)
+  totalSubmittedCash Decimal     @default(0.00) @db.Decimal(15, 2)
+  status             BatchStatus @default(OPEN)
+  submittedAt        DateTime?
+  verifiedById       String?
+  verifiedBy         User?       @relation("BatchVerifier", fields: [verifiedById], references: [id])
+  verifiedAt         DateTime?
+  discrepancyNotes   String?
+  createdAt          DateTime    @default(now())
+  updatedAt          DateTime    @updatedAt
+
+  items          CollectionBatchItem[]
+  postedReceipts CollectionReceipt[]
+
+  @@index([officerId, collectionDate, status])
+}
+
+model CollectionBatchItem {
+  id                String          @id @default(cuid())
+  idempotencyKey    String          @unique // Client-generated UUID for offline/retry safety
+  batchId           String
+  batch             CollectionBatch @relation(fields: [batchId], references: [id], onDelete: Cascade)
+  memberId          String
+  member            Member          @relation(fields: [memberId], references: [id])
+  provisionalSlipNo String          @unique
+  paymentMode       PaymentMode     @default(CASH)
+  externalTrxId     String? // bKash / Nagad / Bank reference
+  totalAmount       Decimal         @db.Decimal(15, 2)
+  lineItemsJson     Json // Array of { rowCode, subTypeKey, accountNumber, targetSubAccountId, amount }
+  isPostedToLedger  Boolean         @default(false)
+  postedReceiptId   String?         @unique
+  collectedAt       DateTime        @default(now())
+}
+
+enum PaymentMode {
+  CASH
+  BANK_TRANSFER
+  CHEQUE
+  MFS_BKASH
+  MFS_NAGAD
+  MFS_ROCKET
+}
+
+enum ReceiptStatus {
+  POSTED
+  REVERSED
+}
+
+// The 15-Code Physical Collection Receipt (দৈনিক আদায় রশিদ)
+model CollectionReceipt {
+  id                    String           @id @default(cuid())
+  idempotencyKey        String           @unique
+  receiptNumber         String           @unique // রশিদ নং (e.g., "20268")
+  scrollNumber          Int // স্ক্রল নং (Sequential 1, 2, 3... per operational day)
+  receiptDate           DateTime         @db.Date // তারিখ
+  memberId              String
+  member                Member           @relation(fields: [memberId], references: [id])
+  totalAmount           Decimal          @db.Decimal(15, 2) // মোট টাকা
+  amountInWordsEn       String // Taka in Words (EN)
+  amountInWordsBn       String // টাকা (কথায়) (BN)
+  paymentMode           PaymentMode      @default(CASH)
+  bankOrMfsReference    String?
+  collectorId           String
+  collector             User             @relation("ReceiptCollector", fields: [collectorId], references: [id])
+  reconciliationBatchId String?
+  reconciliationBatch   CollectionBatch? @relation(fields: [reconciliationBatchId], references: [id])
+  status                ReceiptStatus    @default(POSTED)
+  reversedReason        String?
+  reversedById          String?
+  reversedBy            User?            @relation("ReceiptReverser", fields: [reversedById], references: [id])
+  reversedAt            DateTime?
+  journalEntryId        String?          @unique
+  remarks               String?
+  createdAt             DateTime         @default(now())
+
+  lineItems ReceiptLineItem[]
+
+  @@unique([receiptDate, scrollNumber])
+  @@index([receiptDate])
+  @@index([memberId, receiptDate])
+  @@index([receiptNumber])
+}
+
+model ReceiptLineItem {
+  id                 String            @id @default(cuid())
+  receiptId          String
+  receipt            CollectionReceipt @relation(fields: [receiptId], references: [id], onDelete: Cascade)
+  rowCode            String // "01" through "15"
+  subTypeKey         String // e.g., "SHARE_DEPOSIT", "FDR_DEPOSIT", "PASSBOOK_FEE", "FDR_LOAN_PRINCIPAL"
+  accountNumber      String? // হিসাব নং displayed in leftmost column of receipt
+  targetSubAccountId String? // UUID of specific Share/Savings/Loan/MSS/FDR/Lease record
+  descriptionEn      String
+  descriptionBn      String
+  amount             Decimal           @db.Decimal(15, 2) // টাকা
+  glAccountCode      String // Credited Chart of Accounts code
+
+  @@index([receiptId])
+  @@index([rowCode])
+  @@index([targetSubAccountId])
+}
+
+enum VoucherType {
+  SAVINGS_WITHDRAWAL
+  TERM_MATURITY_PAYOUT
+  FDR_ENCASHMENT
+  LOAN_DISBURSEMENT
+  LEASE_ASSET_PURCHASE
+  SHARE_REFUND
+  LPPF_CLAIM_SETTLEMENT
+  OFFICE_EXPENSE
+  BANK_CONTRA
+}
+
+// Cash Outflow & Disbursement Voucher (প্রদান ও খরচ ভাউচার)
+model PaymentVoucher {
+  id              String        @id @default(cuid())
+  idempotencyKey  String        @unique
+  voucherNumber   String        @unique // ভাউচার নং
+  voucherDate     DateTime      @db.Date
+  voucherType     VoucherType
+  memberId        String?
+  member          Member?       @relation(fields: [memberId], references: [id])
+  targetAccountId String?
+  payeeName       String
+  amount          Decimal       @db.Decimal(15, 2)
+  amountInWordsEn String
+  amountInWordsBn String
+  paymentMode     PaymentMode   @default(CASH)
+  chequeOrRefNo   String?
+  narration       String
+  debitGlCode     String
+  creditGlCode    String
+  preparedById    String
+  preparedBy      User          @relation("VoucherPreparer", fields: [preparedById], references: [id])
+  approvedById    String?
+  approvedBy      User?         @relation("VoucherApprover", fields: [approvedById], references: [id])
+  status          ReceiptStatus @default(POSTED)
+  reversedReason  String?
+  reversedAt      DateTime?
+  journalEntryId  String?       @unique
+  createdAt       DateTime      @default(now())
+
+  @@index([voucherDate])
+  @@index([memberId])
+}
+
+enum SubLedgerTxType {
+  SHARE_DEPOSIT
+  SHARE_REFUND
+  SHARE_FINE_ASSESSED
+  SHARE_FINE_PAID
+  SAVINGS_DEPOSIT
+  SAVINGS_WITHDRAWAL
+  SAVINGS_INTEREST_CREDIT
+  SAVINGS_FINE_ASSESSED
+  SAVINGS_FINE_PAID
+  TERM_INSTALLMENT_DEPOSIT
+  TERM_MATURITY_PAYOUT
+  FDR_OPEN_DEPOSIT
+  FDR_INTEREST_PAYOUT
+  FDR_ENCASHMENT
+  LOAN_DISBURSEMENT
+  LOAN_PRINCIPAL_REPAYMENT
+  LOAN_INTEREST_PAYMENT
+  LOAN_FINE_ASSESSED
+  LOAN_FINE_PAID
+  LPPF_CONTRIBUTION
+  LPPF_WRITE_OFF
+  LEASE_DOWN_PAYMENT
+  LEASE_RENTAL_PAYMENT
+  FEE_COLLECTION
+  REVERSAL
+}
+
+// Append-Only Member Passbook & Sub-Account Ledger (Never UPDATE or DELETE)
+model SubLedgerTransaction {
+  id                    String          @id @default(cuid())
+  voucherNo             String // Receipt Number or Payment Voucher Number
+  transactionType       SubLedgerTxType
+  memberId              String
+  member                Member          @relation(fields: [memberId], references: [id])
+  referenceAccountType  String // "SHARE", "SAVINGS", "TERM_DEPOSIT", "FDR", "LOAN", "LEASE"
+  referenceAccountId    String // UUID of the specific account
+  referenceAccountNo    String // Human-readable হিসাব নং
+  rowCode               String? // "01" - "15" if originated from CollectionReceipt
+  debitAmount           Decimal         @default(0.00) @db.Decimal(15, 2)
+  creditAmount          Decimal         @default(0.00) @db.Decimal(15, 2)
+  balanceAfter          Decimal         @db.Decimal(15, 2) // Exact running balance of the sub-account
+  paymentMethod         PaymentMode     @default(CASH)
+  externalTrxId         String?
+  collectedOrPreparedBy String
+  actor                 User            @relation("SubLedgerActor", fields: [collectedOrPreparedBy], references: [id])
+  reconciliationBatchId String?
+  journalEntryId        String?
+  remarks               String?
+  createdAt             DateTime        @default(now())
+
+  @@index([memberId, createdAt])
+  @@index([referenceAccountId, createdAt])
+  @@index([voucherNo])
+}
+
+// ============================================================================
+// 6. DOUBLE-ENTRY GENERAL LEDGER (CHART OF ACCOUNTS & JOURNAL VOUCHERS)
+// ============================================================================
+
+enum GlCategory {
+  ASSET
+  LIABILITY
+  EQUITY
+  REVENUE
+  EXPENSE
+}
+
+model GlAccount {
+  id             String     @id @default(cuid())
+  code           String     @unique // e.g., "1010", "2010", "4010"
+  nameEn         String
+  nameBn         String
+  category       GlCategory
+  parentCode     String?
+  isSystemLocked Boolean    @default(true)
+  currentBalance Decimal    @default(0.00) @db.Decimal(15, 2)
+  createdAt      DateTime   @default(now())
+  updatedAt      DateTime   @updatedAt
+
+  journalLines JournalLine[]
+}
+
+model JournalEntry {
+  id            String   @id @default(cuid())
+  entryNumber   String   @unique // e.g., "JV-2026-00042"
+  entryDate     DateTime @db.Date
+  referenceType String // "COLLECTION_RECEIPT", "PAYMENT_VOUCHER", "BIANNUAL_INTEREST", "MANUAL_JV", "REVERSAL", "YEAR_END_CLOSING"
+  referenceId   String?
+  narration     String
+  totalDebit    Decimal  @db.Decimal(15, 2)
+  totalCredit   Decimal  @db.Decimal(15, 2) // Invariant: totalDebit == totalCredit
+  isPosted      Boolean  @default(true)
+  isReversed    Boolean  @default(false)
+  createdById   String
+  createdBy     User     @relation("JournalCreator", fields: [createdById], references: [id])
+  createdAt     DateTime @default(now())
+
+  lines JournalLine[]
+
+  @@index([entryDate])
+  @@index([referenceType, referenceId])
+}
+
+model JournalLine {
+  id             String       @id @default(cuid())
+  journalEntryId String
+  journalEntry   JournalEntry @relation(fields: [journalEntryId], references: [id], onDelete: Restrict)
+  glAccountCode  String
+  glAccount      GlAccount    @relation(fields: [glAccountCode], references: [code])
+  debit          Decimal      @default(0.00) @db.Decimal(15, 2)
+  credit         Decimal      @default(0.00) @db.Decimal(15, 2)
+  memberId       String?
+  subAccountNo   String?
+  lineNarration  String?
+
+  @@index([journalEntryId])
+  @@index([glAccountCode])
+}
+
+// ============================================================================
+// 7. ACCESS CREDENTIALS VAULT, PENALTIES, NOTIFICATIONS & AUDIT LOGS
+// ============================================================================
+
+enum CredentialCategory {
+  BANKING
+  MFS_MERCHANT
+  GOVT_PORTAL
+  SMS_GATEWAY
+  SERVER_IT
+  SOCIAL_MEDIA
+  OTHER
+}
+
+// Encrypted Operational Credentials Vault (AES-256-GCM)
+model CredentialVault {
+  id                   String             @id @default(cuid())
+  title                String // e.g., "Dutch-Bangla Bank Corporate Login", "SSL Wireless SMS API"
+  category             CredentialCategory
+  serviceUrl           String?
+  usernameOrId         String
+  encryptedSecret      String // AES-256-GCM Ciphertext (Hex/Base64)
+  iv                   String // 12-byte Initialization Vector
+  authTag              String // 16-byte GCM Authentication Tag
+  recoveryPhoneOrEmail String?
+  notes                String?
+  allowedRoles         Role[]             @default([SUPER_ADMIN])
+  lastRotatedAt        DateTime           @default(now())
+  updatedById          String
+  updatedBy            User               @relation("CredentialUpdater", fields: [updatedById], references: [id])
+  createdAt            DateTime           @default(now())
+  updatedAt            DateTime           @updatedAt
+
+  @@index([category])
+}
+
+// Idempotency Guard for Automated Monthly Fine Assessments (11th of Month)
+model PenaltyAssessmentLog {
+  id            String   @id @default(cuid())
+  accountId     String
+  accountType   String // "LOAN", "TERM_DEPOSIT", "SHARE", "LEASE"
+  billingYear   Int
+  billingMonth  Int
+  rowCode       String // "05", "06", or "09"
+  penaltyAmount Decimal  @db.Decimal(15, 2)
+  assessedAt    DateTime @default(now())
+
+  @@unique([accountId, billingYear, billingMonth, rowCode])
+}
+
+model NotificationLog {
+  id               String   @id @default(cuid())
+  memberId         String
+  member           Member   @relation(fields: [memberId], references: [id])
+  channel          String // "SMS" or "EMAIL"
+  recipientAddress String // Mobile number or Email
+  subject          String?
+  messageBody      String
+  triggerReason    String // "DEFAULTER_3_MONTHS", "GUARANTOR_4_MONTHS", "INSTALLMENT_REMINDER", "RECEIPT_CONFIRMATION"
+  deliveryStatus   String // "SENT", "FAILED", "PENDING"
+  providerResponse String?
+  sentAt           DateTime @default(now())
+
+  @@index([memberId, sentAt])
+  @@index([triggerReason, deliveryStatus])
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id])
+  actorRole  Role
+  action     String // e.g., "CREATE_RECEIPT", "REVERSE_RECEIPT", "LOAN_APPROVED", "CREDENTIAL_REVEALED"
+  entityType String
+  entityId   String
+  beforeData Json?
+  afterData  Json?
+  ipAddress  String?
+  userAgent  String?
+  createdAt  DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([entityType, entityId])
+  @@index([userId, action])
+}

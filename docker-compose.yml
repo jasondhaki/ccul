@@ -1,0 +1,14 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: cmccul-pg
+    environment:
+      POSTGRES_USER: cmccul
+      POSTGRES_PASSWORD: cmccul
+      POSTGRES_DB: cmccul
+    ports:
+      - "5433:5432"
+    volumes:
+      - cmccul-pgdata:/var/lib/postgresql/data
+volumes:
+  cmccul-pgdata:

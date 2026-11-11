@@ -28,7 +28,7 @@
   * Initialize Next.js 15+ (App Router, TypeScript `strict: true`, Tailwind CSS, `shadcn/ui`, `lucide-react`, `recharts`, `decimal.js`, `zod`, `react-hook-form`, `@tanstack/react-query`, `exceljs`, `@react-pdf/renderer`, `qrcode.react`, `node-cron`).
   * Configure `Inter` and `Noto_Sans_Bengali` fonts in `src/app/layout.tsx` with `tabular-nums` utility classes.
   * Implement `src/env.ts` with strict Zod validation for `DATABASE_URL`, `AUTH_SECRET`, `VAULT_MASTER_KEY` ($64$ hex chars), and SMS/Storage variables.
-* [ ] **1.2 Prisma Schema & PostgreSQL Immutability Triggers**
+* [x] **1.2 Prisma Schema & PostgreSQL Immutability Triggers**
   * Create `prisma/schema.prisma` with the exact production schema from `docs/02-database-and-ledger-schema.md` (all monetary fields `@db.Decimal(15, 2)`).
   * Create initial migration plus custom SQL migration `0001_immutable_ledger_triggers` enforcing `BEFORE DELETE` and `BEFORE UPDATE` immutability triggers on `JournalEntry`, `JournalLine`, `SubLedgerTransaction`, `CollectionReceipt`, and `PaymentVoucher`.
   * Create singleton Prisma client in `src/lib/db.ts`.
