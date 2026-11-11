@@ -45,7 +45,7 @@
     * Loan calculator supporting both `REDUCING_BALANCE` and `FLAT_RATE` schedules, Friday/Holiday due-date shifting, final-installment rounding adjustment ($\sum P_i = P$), and early settlement rebate math.
     * Asset Lease (*Ijara*) schedule generator (`netFinancedAmount`, `totalMarkupProfit`, `rentalAmount`, `buyoutResidualAmount`).
   * Write comprehensive Vitest unit tests in `src/lib/__tests__/financial-engine.test.ts` verifying every formula and edge case.
-* [ ] **1.4 Bilingual (`EN` / `বাংলা`) Context & Dictionaries**
+* [x] **1.4 Bilingual (`EN` / `বাংলা`) Context & Dictionaries**
   * Create `/locales/en.json` and `/locales/bn.json` covering all navigation labels, the 15 physical receipt codes (`01`–`15`), form fields, financial statement heads, and validation messages.
   * Build `LanguageProvider` and header toggle `[ EN | বাংলা ]` with instant switching (persisted to `NEXT_LOCALE` cookie and DB) and zero React Hook Form state loss.
 * [ ] **1.5 Comprehensive Database Seeder (`prisma/seed.ts`)**
@@ -64,6 +64,7 @@
 * [ ] **2.1 Auth.js (NextAuth v5) & Instant Session Revocation**
   * Configure Auth.js v5 Credentials provider in `src/auth.ts` with `bcrypt` ($12$ rounds) password verification and JWT `tokenVersion` checking.
   * Build bilingual Login screen (`/login`) and route protection in `src/middleware.ts` separating `(backoffice)` and `(field-mobile)` route groups.
+  * Persist the `[ EN | বাংলা ]` toggle to `User.preferredLanguage` for the signed-in user (cookie persistence shipped in 1.4).
 * [ ] **2.2 RBAC Guards, Field Officer Scope Isolation & Audit Logger**
   * Implement `src/lib/rbac.ts` (`requireRole()`, `buildMemberScopeWhere()`, `buildReceiptScopeWhere()`, and `closedThroughDate` fiscal lock guard).
   * Implement `src/lib/audit.ts` transactional audit writer with automatic secret redaction (`sanitizeForAudit()`).
