@@ -32,7 +32,7 @@
   * Create `prisma/schema.prisma` with the exact production schema from `docs/02-database-and-ledger-schema.md` (all monetary fields `@db.Decimal(15, 2)`).
   * Create initial migration plus custom SQL migration `0001_immutable_ledger_triggers` enforcing `BEFORE DELETE` and `BEFORE UPDATE` immutability triggers on `JournalEntry`, `JournalLine`, `SubLedgerTransaction`, `CollectionReceipt`, and `PaymentVoucher`.
   * Create singleton Prisma client in `src/lib/db.ts`.
-* [ ] **1.3 Pure Financial Math, Formatting & Bilingual Utilities (100% Unit Tested)**
+* [x] **1.3 Pure Financial Math, Formatting & Bilingual Utilities (100% Unit Tested)**
   * Implement `src/lib/money.ts` (`Decimal.js` wrappers with `precision: 28`, `ROUND_HALF_UP`, Poisha conversion, and zero-float assertions).
   * Implement `src/lib/formatters.ts`:
     * `normalizeBengaliDigits()` converting `০`–`৯` to ASCII `0`–`9` on input.
