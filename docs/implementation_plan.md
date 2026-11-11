@@ -21,7 +21,7 @@
 
 ## 2. Master Phased Dependency Checklist
 
-### Phase 1: Foundation, Database Schema, Seed Engine & Financial Math (`[ ]`)
+### Phase 1: Foundation, Database Schema, Seed Engine & Financial Math (`[x]`)
 **Required Context Files:** `docs/01-domain-and-financial-rules.md`, `docs/02-database-and-ledger-schema.md`, `docs/06-architecture-and-infra.md`
 
 * [x] **1.1 Project Scaffolding & Strict Environment Setup**
@@ -48,7 +48,7 @@
 * [x] **1.4 Bilingual (`EN` / `বাংলা`) Context & Dictionaries**
   * Create `/locales/en.json` and `/locales/bn.json` covering all navigation labels, the 15 physical receipt codes (`01`–`15`), form fields, financial statement heads, and validation messages.
   * Build `LanguageProvider` and header toggle `[ EN | বাংলা ]` with instant switching (persisted to `NEXT_LOCALE` cookie and DB) and zero React Hook Form state loss.
-* [ ] **1.5 Comprehensive Database Seeder (`prisma/seed.ts`)**
+* [x] **1.5 Comprehensive Database Seeder (`prisma/seed.ts`)**
   * Seed `SystemSetting` with official **Christian Mitobayee Co-operative Credit Union Ltd. (CMCCUL)** metadata (`70-D/1, Indira Road`, Reg `164/2001`, Amended `69/2010`, Phone `01731402777`).
   * Seed all Chart of Accounts heads (`GlAccount` codes `1010` through `5090`).
   * Seed `SchemeProductConfig` slabs for $5\text{-yr}$ & $10\text{-yr}$ MSS and $14\text{-yr}$ & $21\text{-yr}$ Child Education Savings.

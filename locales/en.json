@@ -143,7 +143,9 @@
       "FDR_LOAN_INTEREST": "FDR Loan Interest",
       "EDU_FUND": "Education Fund",
       "MISC_INCOME": "Miscellaneous Income",
-      "LEASE_RENTAL": "Lease Rental"
+      "LEASE_RENTAL": "Lease Rental",
+      "LEASE_PROFIT": "Lease Rental Profit",
+      "LEASE_DOWN_PAYMENT": "Lease Down Payment"
     }
   },
   "paymentModes": {

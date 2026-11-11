@@ -143,7 +143,9 @@
       "FDR_LOAN_INTEREST": "স্থায়ী আমানত লোনের সুদ",
       "EDU_FUND": "শিক্ষা তহবিল",
       "MISC_INCOME": "বিবিধ আয়",
-      "LEASE_RENTAL": "ইজারা ভাড়া"
+      "LEASE_RENTAL": "ইজারা ভাড়া",
+      "LEASE_PROFIT": "ইজারা মুনাফা",
+      "LEASE_DOWN_PAYMENT": "ইজারা বায়না"
     }
   },
   "paymentModes": {
