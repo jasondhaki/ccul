@@ -832,7 +832,12 @@ async function seedSamplePortfolio(ctx: Awaited<ReturnType<typeof seedReferenceD
       sh.lien = sh.lien.minus(loan.ownPledgeShare); sv.lien = sv.lien.minus(loan.ownPledgeSavings);
       for (const g of loan.guarantors) { shares.get(g.memberId)!.lien = shares.get(g.memberId)!.lien.minus(g.share); savings.get(g.memberId)!.lien = savings.get(g.memberId)!.lien.minus(g.savings); }
     }
-    for (const g of loan.guarantors) {
+    // The borrower's own pledge is a SELF row so lien release knows the share/savings split.
+    const self = memberRows.find((r) => r.id === loan.memberId)!;
+    const pledges = loan.ownPledgeShare.plus(loan.ownPledgeSavings).gt(0)
+      ? [{ memberId: loan.memberId, name: self.fullNameEn, phone: self.mobileNumber, share: loan.ownPledgeShare, savings: loan.ownPledgeSavings, relationship: "SELF" }, ...loan.guarantors]
+      : loan.guarantors;
+    for (const g of pledges) {
       guarantorRows.push({ loanAccountId: loan.id, guarantorMemberId: g.memberId, guarantorName: g.name, guarantorPhone: g.phone, relationship: g.relationship,
         pledgedShareAmount: m2(g.share), pledgedSavingsAmt: m2(g.savings), isLienActive: !loan.settled, releasedAt: loan.settled, createdAt: loan.disbursed });
     }

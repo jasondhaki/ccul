@@ -106,6 +106,7 @@ export async function getMemberProfile(user: SessionUser, id: string) {
       },
       leases: { orderBy: { createdAt: "desc" }, include: { rentalSchedule: { orderBy: { installmentNo: "asc" } } } },
       guaranteesGiven: {
+        where: { OR: [{ relationship: null }, { relationship: { not: "SELF" } }] }, // own pledges show on the loan itself
         orderBy: { createdAt: "desc" },
         include: {
           loanAccount: {

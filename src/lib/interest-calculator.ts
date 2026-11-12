@@ -23,6 +23,11 @@ export function isoDate(d: Date): string {
   return toDateOnly(d).toISOString().slice(0, 10);
 }
 
+/** Today's calendar date in Asia/Dhaka (UTC+6, no DST) as a UTC-midnight date. */
+export function businessToday(now: Date = new Date()): Date {
+  return toDateOnly(new Date(now.getTime() + 6 * 3_600_000).toISOString());
+}
+
 export function daysInMonth(year: number, month: number): number {
   return new Date(Date.UTC(year, month, 0)).getUTCDate();
 }

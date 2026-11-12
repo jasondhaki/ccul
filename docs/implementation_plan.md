@@ -98,11 +98,11 @@
 ### Phase 4: Core Double-Entry Ledger, 15-Code Receipt Terminal & Vouchers (`[ ]`)
 **Required Context Files:** `docs/01-domain-and-financial-rules.md`, `docs/04-workflows-and-api.md`, `docs/05-ui-ux-and-views.md`
 
-* [ ] **4.1 Core ACID Double-Entry & Sub-Ledger Transaction Engine (`src/modules/ledger`)**
+* [x] **4.1 Core ACID Double-Entry & Sub-Ledger Transaction Engine (`src/modules/ledger`)**
   * Implement pessimistic row-level locking helper `lockAccountForUpdate()` (`SELECT ... FOR UPDATE`).
   * Implement `postJournalEntryInsideTx()` enforcing $\sum \text{Debit} === \sum \text{Credit}$ and updating `GlAccount.currentBalance`.
   * Implement `postSubLedgerTx()` recording immutable passbook rows with exact `balanceAfter`.
-* [ ] **4.2 The 15-Code Collection Receipt Processor & Waterfall Allocator (`src/modules/collections`)**
+* [x] **4.2 The 15-Code Collection Receipt Processor & Waterfall Allocator (`src/modules/collections`)**
   * Implement `POST /api/receipts` atomic pipeline handling all 15 receipt codes (`01` through `15`), `subTypeKey` disambiguation for compound rows (`10`, `11`, `12`, `13`, `14`), sequential `receiptNumber` & daily `scrollNumber` generation, `SavingsDailyBalance` upsert on Code `07`, and chronological waterfall schedule allocation (`Fines -> Interest -> Principal`) on Codes `02`, `03`, `08`, `13`, `14`.
   * Implement `POST /api/receipts/[id]/reverse` (PIN-gated Receipt Reversal / Void workflow that restores sub-account balances, reopens schedule rows, and posts an offsetting `REVERSAL` `JournalEntry`).
 * [ ] **4.3 Screen 2: Digital 15-Code Collection Receipt Terminal UI (`/collections/new`)**
