@@ -160,7 +160,7 @@
 ### Phase 7: Multi-Horizon Analytics Dashboard, Financial Statements & Backups (`[ ]`)
 **Required Context Files:** `docs/04-workflows-and-api.md`, `docs/05-ui-ux-and-views.md`, `docs/06-architecture-and-infra.md`
 
-* [ ] **7.1 Screen 1: Executive Multi-Horizon Analytics Dashboard (`/`)**
+* [x] **7.1 Screen 1: Executive Multi-Horizon Analytics Dashboard (`/`)**
   * Build `GET /api/dashboard/analytics` aggregating **Daily, Weekly, Monthly, Quarterly, and Yearly** collections, disbursements, net cashflow series, and Receipt Code (`01`–`15`) breakdowns.
   * Build the Home Dashboard UI with the 5 Collection Horizon KPI cards, 4 Portfolio Health cards, interactive Recharts `ComposedChart` (Collections vs. Withdrawals/Loans + Net Cashflow line), Receipt Code `01`–`15` Donut/Progress chart, Recent 10 Receipts table, and Urgent Defaulter & Maturity Watchlist panel.
 * [ ] **7.2 Double-Entry Financial Statements & Statutory Year-End Closing Wizard**

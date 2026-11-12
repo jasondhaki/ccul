@@ -8,7 +8,7 @@ import { ReceiptView } from "./receipt-view";
 
 export const metadata = { title: "Collection Receipt — CMCCUL" };
 
-export default async function ReceiptPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function ReceiptPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ print?: string }> }) {
   const user = await getSessionUser();
   if (!user) redirect("/login");
   let receipt;
@@ -23,6 +23,7 @@ export default async function ReceiptPage({ params }: { params: Promise<{ id: st
     <ReceiptView
       receipt={JSON.parse(JSON.stringify(receipt)) as Jsonify<typeof receipt>}
       org={org}
+      autoPrint={(await searchParams).print === "1"}
       canReverse={(REVERSAL_ROLES as readonly string[]).includes(user.role) && receipt.status === "POSTED"}
     />
   );

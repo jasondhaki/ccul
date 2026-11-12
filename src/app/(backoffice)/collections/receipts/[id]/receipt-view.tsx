@@ -14,7 +14,7 @@ type Receipt = PrintableReceipt & {
   reversedBy: { fullNameEn: string } | null;
 };
 
-export function ReceiptView({ receipt, org, canReverse }: { receipt: Receipt; org: PrintOrg; canReverse: boolean }) {
+export function ReceiptView({ receipt, org, canReverse, autoPrint = false }: { receipt: Receipt; org: PrintOrg; canReverse: boolean; autoPrint?: boolean }) {
   const { t, formatDate } = useLanguage();
   const router = useRouter();
   const [layout, setLayout] = useState<PrintLayout>("a5");
@@ -32,6 +32,12 @@ export function ReceiptView({ receipt, org, canReverse }: { receipt: Receipt; or
       /* storage unavailable */
     }
   }, []);
+
+  useEffect(() => {
+    if (!autoPrint) return;
+    const id = requestAnimationFrame(() => window.print());
+    return () => cancelAnimationFrame(id);
+  }, [autoPrint]);
 
   const reverse = async () => {
     setError(null);
