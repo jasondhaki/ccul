@@ -58,7 +58,7 @@
 
 ---
 
-### Phase 2: Authentication, RBAC, Scope Isolation & Access Credentials Vault (`[ ]`)
+### Phase 2: Authentication, RBAC, Scope Isolation & Access Credentials Vault (`[x]`)
 **Required Context Files:** `docs/03-auth-and-credentials.md`, `docs/02-database-and-ledger-schema.md`
 
 * [x] **2.1 Auth.js (NextAuth v5) & Instant Session Revocation**
@@ -69,7 +69,7 @@
   * Implement `src/lib/rbac.ts` (`requireRole()`, `buildMemberScopeWhere()`, `buildReceiptScopeWhere()`, and `closedThroughDate` fiscal lock guard).
   * Implement `src/lib/audit.ts` transactional audit writer with automatic secret redaction (`sanitizeForAudit()`).
   * Build Staff Management UI (`/accounting/settings/staff`) supporting atomic staff suspension/termination (`tokenVersion` increment + automatic member portfolio reassignment).
-* [ ] **2.3 AES-256-GCM Access Credentials Vault (`src/modules/credentials`)**
+* [x] **2.3 AES-256-GCM Access Credentials Vault (`src/modules/credentials`)**
   * Implement `src/lib/crypto.ts` using native `aes-256-gcm` with random 12-byte IV and 16-byte authentication tag verified against `VAULT_MASTER_KEY`.
   * Build API routes:
     * `GET /api/credentials` (returns masked metadata `"••••••••••••"` only; zero plaintext).

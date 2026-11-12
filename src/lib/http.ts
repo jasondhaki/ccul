@@ -42,3 +42,6 @@ export async function readJson(req: Request): Promise<unknown> {
     throw new HttpError(400, "BAD_JSON", "Request body must be valid JSON.");
   }
 }
+
+/** Headers for any response that carries vault data. */
+export const NO_STORE = { "Cache-Control": "no-store, no-cache, must-revalidate, private" };
