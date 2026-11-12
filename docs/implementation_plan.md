@@ -79,7 +79,7 @@
 
 ---
 
-### Phase 3: Parishes/Areas, Member Enrollment, Nominees & Printable CR80 ID Card (`[ ]`)
+### Phase 3: Parishes/Areas, Member Enrollment, Nominees & Printable CR80 ID Card (`[x]`)
 **Required Context Files:** `docs/01-domain-and-financial-rules.md`, `docs/02-database-and-ledger-schema.md`, `docs/05-ui-ux-and-views.md`
 
 * [x] **3.1 Parish / Area Center Management**
@@ -88,7 +88,7 @@
   * Implement `src/lib/validations/kyc.ts` enforcing BD mobile regex (`^01[3-9]\d{8}$`), 10/13/17-digit NID/Birth Cert validation, and $1$–$3$ Nominees summing strictly to $100.00\%$ (`sharePercentage`).
   * Build `POST /api/members` atomic transaction that creates the `Member`, `Nominee` records, default `ShareAccount` (`SH-XXXX`), and default `SavingsAccount` (`GS-XXXX`).
   * Build Member Enrollment UI (`/members/new`) with bilingual name inputs (`fullNameEn`, `fullNameBn`), Parish selector (`churchName`), browser webcam/file photo uploader (passport $3.5\text{cm} \times 4.5\text{cm}$ crop), Specimen Signature (`নমুনা স্বাক্ষর`) uploader, and dynamic Nominee share builder.
-* [ ] **3.3 Member Directory, 360° Profile & Printable CR80 ID Card**
+* [x] **3.3 Member Directory, 360° Profile & Printable CR80 ID Card**
   * Build fast Member Search Directory (`/members`) and global `Ctrl + K` Omni-Search command palette (`< 50ms` lookup via `GET /api/members/lookup`).
   * Build **Screen 3: Member 360° Profile Page** (`/members/[id]`) with the 6 unified tabs (Overview, Nominees, Share & Savings, Loans & Leases, Guarantor & Lien Exposure, and Chronological Digital Passbook).
   * Build Printable CR80 ID Card view (`/members/[id]/id-card`) with `@page { size: 85.6mm 54mm; margin: 0; }`, Front (Logo, Photo, Name, Member No, Parish, Blood Group, Specimen Signature, Authorized Signature) and Back (Address, Emergency Phone, QR Code, Return-If-Found notice).

@@ -8,7 +8,7 @@ export default async function BackofficeLayout({ children }: { children: React.R
   if (user.role === "FIELD_OFFICER") redirect("/field");
   return (
     <>
-      <StaffBar user={user} />
+      <StaffBar user={user} search />
       {children}
     </>
   );

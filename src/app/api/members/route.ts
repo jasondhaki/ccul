@@ -1,7 +1,23 @@
 import { NextResponse } from "next/server";
 import { errorResponse, getRequestMeta, requireSession } from "@/lib/http";
-import { HttpError } from "@/lib/rbac";
+import { ALL_ROLES, HttpError } from "@/lib/rbac";
+import { searchMembers } from "@/modules/members/queries";
 import { enrollMember, MEMBER_WRITE_ROLES } from "@/modules/members/service";
+
+const STATUSES = ["ACTIVE", "INACTIVE", "SUSPENDED", "BLACKLISTED", "CLOSED", "DECEASED"] as const;
+
+/** Member directory search (scoped). ?q=&status=&areaId=&page= */
+export async function GET(req: Request) {
+  try {
+    const user = await requireSession(ALL_ROLES);
+    const p = new URL(req.url).searchParams;
+    const status = STATUSES.find((s) => s === p.get("status"));
+    const result = await searchMembers(user, { q: p.get("q") ?? "", status, areaId: p.get("areaId") || undefined, page: Number(p.get("page")) || 1 });
+    return NextResponse.json(result);
+  } catch (err) {
+    return errorResponse(err);
+  }
+}
 
 /** Accepts multipart/form-data: `data` (JSON enrollment payload) + optional `photo` and `signature` files. */
 export async function POST(req: Request) {
