@@ -127,3 +127,25 @@ test("super admin downloads an encrypted backup from settings", async ({ page })
   expect(file.suggestedFilename()).toMatch(/^cmccul-backup-\d{4}-\d{2}-\d{2}-\d{6}\.sql\.gz\.enc$/);
   await expect(page.getByText("Backup downloaded.")).toBeVisible();
 });
+
+test("main menu → member list with balances → member 360° profile", async ({ page }) => {
+  await login(page, "accountant");
+  const menu = page.getByRole("navigation", { name: "Main menu" });
+  await menu.getByRole("link", { name: "Members" }).click();
+  await expect(page).toHaveURL(/\/members$/);
+  await expect(menu.getByRole("link", { name: "Members" })).toHaveAttribute("aria-current", "page");
+  for (const h of ["Share", "Savings", "MSS/CESS/FDR", "Loan Due"]) await expect(page.getByRole("columnheader", { name: h })).toBeVisible();
+  const first = page.locator("tbody tr").first().locator("a").first();
+  await first.click();
+  await expect(page).toHaveURL(/\/members\/[^/]+$/);
+  await expect(page.getByText("Personal Details")).toBeVisible();
+  await expect(page.getByRole("tab", { name: "Share & Savings" })).toBeVisible();
+});
+
+test("teller menu hides statements and settings", async ({ page }) => {
+  await login(page, "teller");
+  const menu = page.getByRole("navigation", { name: "Main menu" });
+  await expect(menu.getByRole("link", { name: "Members" })).toBeVisible();
+  await expect(menu.getByRole("link", { name: "Financial Statements" })).toHaveCount(0);
+  await expect(menu.getByRole("link", { name: "Settings & Exports" })).toHaveCount(0);
+});

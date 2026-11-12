@@ -55,7 +55,9 @@ describe.skipIf(!reachable)("getDashboardAnalytics", () => {
         fatherOrHusbandName: "F", motherName: "M", dateOfBirth: new Date("1980-01-01"), churchName: "C", presentAddress: "Dhaka", permanentAddress: "Dhaka", admissionDate: utcDate(2017, 1, 1),
       },
     });
-    const scroll = 900000 + Math.floor(Math.random() * 99999);
+    // Above every scroll already on this date, so earlier runs' receipts never outrank this run's in "latest 10".
+    const top = await prisma.collectionReceipt.aggregate({ where: { receiptDate: D }, _max: { scrollNumber: true } });
+    const scroll = Math.max(900000, top._max.scrollNumber ?? 0) + 10;
     const receipt = (n: number, total: string, lines: { rowCode: string; amount: string }[], status: "POSTED" | "REVERSED" = "POSTED") =>
       prisma.collectionReceipt.create({
         data: {

@@ -508,7 +508,11 @@
     "results": "{count} members",
     "prev": "Previous",
     "next": "Next",
-    "page": "Page {page} of {pages}"
+    "page": "Page {page} of {pages}",
+    "share": "Share",
+    "savings": "Savings",
+    "deposits": "MSS/CESS/FDR",
+    "loan": "Loan Due"
   },
   "omni": {
     "title": "Find Member",
@@ -1287,5 +1291,19 @@
     "other": "Other settings",
     "fieldSheet": "Daily Field Collection Sheet",
     "superAdminOnly": "Only a Super Admin can download backups."
+  },
+  "menu": {
+    "label": "Main menu",
+    "home": "Home",
+    "members": "Members",
+    "receipt": "New Receipt",
+    "scroll": "Daily Scroll",
+    "batches": "Field Batches",
+    "vouchers": "Vouchers",
+    "savings": "Savings & Schemes",
+    "loans": "Loans",
+    "leases": "Leases",
+    "statements": "Financial Statements",
+    "settings": "Settings & Exports"
   }
 }

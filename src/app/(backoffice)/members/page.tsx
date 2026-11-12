@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 import type { MemberStatus } from "@prisma/client";
 import { getSessionUser } from "@/auth";
 import { prisma } from "@/lib/db";
-import { searchMembers } from "@/modules/members/queries";
+import { memberBalances, searchMembers } from "@/modules/members/queries";
 import { MEMBER_WRITE_ROLES } from "@/modules/members/service";
 import { MemberDirectory } from "./member-directory";
 
@@ -21,10 +21,12 @@ export default async function MembersPage({ searchParams }: { searchParams: Prom
     searchMembers(user, { q: sp.q ?? "", status, areaId: sp.areaId || undefined, page, pageSize: PAGE_SIZE }),
     prisma.areaCenter.findMany({ orderBy: { areaCode: "asc" }, select: { id: true, areaCode: true } }),
   ]);
+  const balances = await memberBalances(rows.map((r) => r.id));
   return (
     <main className="mx-auto max-w-7xl space-y-4 p-6">
       <MemberDirectory
         rows={rows}
+        balances={balances}
         total={total}
         page={page}
         pageSize={PAGE_SIZE}

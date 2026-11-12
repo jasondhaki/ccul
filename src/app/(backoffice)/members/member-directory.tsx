@@ -5,7 +5,7 @@ import type { MemberStatus } from "@prisma/client";
 import { useLanguage } from "@/components/language-provider";
 import { toBengaliDigits } from "@/lib/formatters";
 import { cn } from "@/lib/utils";
-import type { MemberListRow } from "@/modules/members/queries";
+import type { MemberBalances, MemberListRow } from "@/modules/members/queries";
 
 const input = "rounded-md border border-stone-300 px-3 py-2 focus:border-blue-900 focus:outline-none focus:ring-2 focus:ring-blue-900/30";
 
@@ -18,6 +18,7 @@ export const STATUS_STYLE: Record<string, string> = {
 
 export function MemberDirectory(props: {
   rows: MemberListRow[];
+  balances: Record<string, MemberBalances>;
   total: number;
   page: number;
   pageSize: number;
@@ -26,7 +27,8 @@ export function MemberDirectory(props: {
   statuses: MemberStatus[];
   canEnroll: boolean;
 }) {
-  const { t, locale } = useLanguage();
+  const { t, locale, formatMoney } = useLanguage();
+  const money = (v: string | undefined) => (!v || v === "0.00" ? "—" : formatMoney(v, { symbol: false }));
   const { rows, total, page, pageSize, filters } = props;
   const pages = Math.max(1, Math.ceil(total / pageSize));
   const d = (s: string | number) => (locale === "bn" ? toBengaliDigits(String(s)) : String(s));
@@ -68,11 +70,15 @@ export function MemberDirectory(props: {
               <th className="px-3 py-2">{t("member.mobileNumber")}</th>
               <th className="px-3 py-2">{t("member.churchName")}</th>
               <th className="px-3 py-2">{t("member.area")}</th>
+              <th className="px-3 py-2 text-right">{t("directory.share")}</th>
+              <th className="px-3 py-2 text-right">{t("directory.savings")}</th>
+              <th className="px-3 py-2 text-right">{t("directory.deposits")}</th>
+              <th className="px-3 py-2 text-right">{t("directory.loan")}</th>
               <th className="px-3 py-2">{t("member.status")}</th>
             </tr>
           </thead>
           <tbody>
-            {rows.length === 0 && <tr><td colSpan={7} className="px-3 py-6 text-center text-stone-500">{t("common.noResults")}</td></tr>}
+            {rows.length === 0 && <tr><td colSpan={11} className="px-3 py-6 text-center text-stone-500">{t("common.noResults")}</td></tr>}
             {rows.map((m) => (
               <tr key={m.id} className="border-t hover:bg-blue-50/50">
                 <td className="px-3 py-2 text-right font-mono tabular-nums"><Link href={`/members/${m.id}`} className="text-blue-900 underline">{d(m.memberNumber)}</Link></td>
@@ -94,6 +100,10 @@ export function MemberDirectory(props: {
                 <td className="px-3 py-2 font-mono">{d(m.mobileNumber)}</td>
                 <td className="px-3 py-2">{m.churchName}</td>
                 <td className="px-3 py-2 font-mono">{m.area?.areaCode ?? "—"}</td>
+                <td className="px-3 py-2 text-right font-mono tabular-nums">{money(props.balances[m.id]?.share)}</td>
+                <td className="px-3 py-2 text-right font-mono tabular-nums">{money(props.balances[m.id]?.savings)}</td>
+                <td className="px-3 py-2 text-right font-mono tabular-nums">{money(props.balances[m.id]?.deposits)}</td>
+                <td className={cn("px-3 py-2 text-right font-mono tabular-nums", props.balances[m.id]?.loanOutstanding !== "0.00" && "text-rose-700")}>{money(props.balances[m.id]?.loanOutstanding)}</td>
                 <td className="px-3 py-2"><span className={cn("rounded-full px-2 py-0.5 text-xs font-medium", STATUS_STYLE[m.status] ?? "bg-stone-200 text-stone-700")}>{t(`status.${m.status}`)}</span></td>
               </tr>
             ))}

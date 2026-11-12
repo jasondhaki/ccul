@@ -2,6 +2,7 @@ import { Prisma, type MemberStatus } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { normalizeBengaliDigits } from "@/lib/formatters";
 import { halfYearSavingsInterest, savingsMaxWithdrawable, type HalfYearPeriod } from "@/lib/interest-calculator";
+import { money, sum } from "@/lib/money";
 import { buildMemberScopeWhere, HttpError } from "@/lib/rbac";
 import type { SessionUser } from "@/types/auth";
 
@@ -206,4 +207,34 @@ export async function getPassbook(user: SessionUser, memberId: string, opts: { a
     paymentMethod: r.paymentMethod,
     remarks: r.remarks,
   }));
+}
+
+export interface MemberBalances {
+  share: string;
+  savings: string;
+  deposits: string; // live MSS/CESS principal + FDR principal
+  loanOutstanding: string;
+}
+
+/** Headline balances for one directory page (ids are already scope-filtered by searchMembers). */
+export async function memberBalances(ids: string[]): Promise<Record<string, MemberBalances>> {
+  if (ids.length === 0) return {};
+  const live = { status: { notIn: ["CLOSED", "MATURED"] as ("CLOSED" | "MATURED")[] } };
+  const rows = await prisma.member.findMany({
+    where: { id: { in: ids } },
+    select: {
+      id: true,
+      shareAccount: { select: { totalBalance: true } },
+      savingsAccounts: { select: { currentBalance: true } },
+      termDeposits: { where: live, select: { principalDeposited: true } },
+      fdrAccounts: { where: live, select: { principalAmount: true } },
+      loans: { where: { lifecycleStatus: { in: ["ACTIVE", "OVERDUE", "DEFAULTER", "RESTRUCTURED"] } }, select: { principalOutstanding: true } },
+    },
+  });
+  return Object.fromEntries(rows.map((m) => [m.id, {
+    share: money(m.shareAccount?.totalBalance ?? 0).toFixed(2),
+    savings: sum(m.savingsAccounts.map((s) => s.currentBalance)).toFixed(2),
+    deposits: sum([...m.termDeposits.map((t) => t.principalDeposited), ...m.fdrAccounts.map((f) => f.principalAmount)]).toFixed(2),
+    loanOutstanding: sum(m.loans.map((l) => l.principalOutstanding)).toFixed(2),
+  }]));
 }
