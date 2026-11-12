@@ -163,7 +163,7 @@
 * [x] **7.1 Screen 1: Executive Multi-Horizon Analytics Dashboard (`/`)**
   * Build `GET /api/dashboard/analytics` aggregating **Daily, Weekly, Monthly, Quarterly, and Yearly** collections, disbursements, net cashflow series, and Receipt Code (`01`–`15`) breakdowns.
   * Build the Home Dashboard UI with the 5 Collection Horizon KPI cards, 4 Portfolio Health cards, interactive Recharts `ComposedChart` (Collections vs. Withdrawals/Loans + Net Cashflow line), Receipt Code `01`–`15` Donut/Progress chart, Recent 10 Receipts table, and Urgent Defaulter & Maturity Watchlist panel.
-* [ ] **7.2 Double-Entry Financial Statements & Statutory Year-End Closing Wizard**
+* [x] **7.2 Double-Entry Financial Statements & Statutory Year-End Closing Wizard**
   * Build `/accounting` financial statement generators and printable A4 views for:
     1. **Cash Book (`ক্যাশ বহি`)** & **Bank Ledger (`ব্যাংক লেজার`)**
     2. **Receipt & Payment Account (`প্রাপ্তি ও প্রদান হিসাব`)**

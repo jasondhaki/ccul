@@ -68,6 +68,7 @@ export function Dashboard({ data, canSms }: { data: DashboardAnalytics; canSms: 
           <Link href="/vouchers/new" className="min-h-10 rounded-md border border-stone-400 px-3 py-2 text-sm hover:bg-stone-100">+ {t("actions.newVoucher")}</Link>
           <Link href="/members/new" className="min-h-10 rounded-md border border-stone-400 px-3 py-2 text-sm hover:bg-stone-100">+ {t("actions.enrollMember")}</Link>
           <Link href="/collections/scroll" className="min-h-10 rounded-md border border-stone-400 px-3 py-2 text-sm hover:bg-stone-100">🖨 {t("actions.printScroll")}</Link>
+          <Link href="/accounting" className="min-h-10 rounded-md border border-stone-400 px-3 py-2 text-sm hover:bg-stone-100">📊 {t("finStatements.title")}</Link>
         </nav>
       </div>
       <div className="flex flex-wrap items-end justify-between gap-3">
