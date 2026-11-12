@@ -84,3 +84,5 @@ export const FIELD_SUBTYPES: ReadonlySet<string> = new Set([
   "MSS_DEPOSIT", "CESS_DEPOSIT", "TERM_DEPOSIT_FINE", "SAVINGS_FINE", "FDR_LOAN_PRINCIPAL", "FDR_LOAN_INTEREST", "LEASE_RENTAL", "LEASE_PROFIT",
 ]);
 export const FIELD_PAYMENT_MODES = ["CASH", "MFS_BKASH", "MFS_NAGAD", "MFS_ROCKET"] as const;
+/** Physical BDT notes counted on the batch reconciliation desk. */
+export const NOTE_DENOMINATIONS = [1000, 500, 200, 100, 50, 20, 10] as const;

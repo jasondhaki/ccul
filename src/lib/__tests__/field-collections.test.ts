@@ -4,15 +4,18 @@ import { CHART_OF_ACCOUNTS } from "@/lib/chart-of-accounts";
 import { prisma } from "@/lib/db";
 import { businessToday } from "@/lib/interest-calculator";
 import { money } from "@/lib/money";
+import { verifyBatch, verifyBatchSchema, type VerifyBatchInput } from "@/modules/collections/batches";
 import { getFieldDueList, getMyBatches, stageBatchItem, stageItemSchema, submitBatch, type StageItemInput } from "@/modules/collections/field";
 import type { SessionUser } from "@/types/auth";
 
 const reachable = await prisma.$queryRaw`SELECT 1`.then(() => true).catch(() => false);
 const tag = `${Date.now()}`.slice(-7);
 
-describe.skipIf(!reachable)("field officer staging (Phase 6.1)", () => {
+describe.skipIf(!reachable)("field officer staging & batch reconciliation (Phase 6.1–6.2)", () => {
   let fo: SessionUser;
   let other: SessionUser;
+  let manager: SessionUser;
+  let submittedId = "";
   const ids = { member: "", outsider: "", share: "", savings: "" };
   const session = (u: { id: string; username: string }, areaId: string): SessionUser => ({
     id: u.id, username: u.username, fullNameEn: "FO", fullNameBn: null, role: "FIELD_OFFICER", status: "ACTIVE", assignedAreaId: areaId, preferredLanguage: "en", tokenVersion: 1,
@@ -27,6 +30,8 @@ describe.skipIf(!reachable)("field officer staging (Phase 6.1)", () => {
     const [areaA, areaB] = await Promise.all(["A", "B"].map((x) => prisma.areaCenter.create({ data: { areaCode: `FLD${x}-${tag}`, nameEn: x, nameBn: x, churchName: "C" } })));
     const u1 = await prisma.user.create({ data: { username: `fo_a${tag}`, passwordHash: "x", fullNameEn: "FO A", role: "FIELD_OFFICER", assignedAreaId: areaA!.id } });
     const u2 = await prisma.user.create({ data: { username: `fo_b${tag}`, passwordHash: "x", fullNameEn: "FO B", role: "FIELD_OFFICER", assignedAreaId: areaB!.id } });
+    const mu = await prisma.user.create({ data: { username: `mg_f${tag}`, passwordHash: "x", fullNameEn: "Mgr", role: "MANAGER" } });
+    manager = { ...session(mu, ""), role: "MANAGER", assignedAreaId: null };
     fo = session(u1, areaA!.id);
     other = session(u2, areaB!.id);
     const mk = (n: string, areaId: string) =>
@@ -94,9 +99,38 @@ describe.skipIf(!reachable)("field officer staging (Phase 6.1)", () => {
     expect(open?.status).toBe("OPEN");
     await expect(submitBatch(other, open!.id)).rejects.toMatchObject({ statusCode: 404 });
     expect((await submitBatch(fo, open!.id)).status).toBe("SUBMITTED");
+    submittedId = open!.id;
     await expect(submitBatch(fo, open!.id)).rejects.toMatchObject({ code: "BATCH_NOT_OPEN" });
     const { item } = await stage({});
     expect(item.batchId).not.toBe(open!.id);
     expect(item.batch.batchNumber).toMatch(/-2$/);
+  });
+
+  const verify = async (v: Partial<VerifyBatchInput>) => verifyBatch(manager, submittedId, verifyBatchSchema.parse({ action: "POST", totalSubmittedCash: "615", ...v }));
+
+  it("refuses to post a cash variance silently and checks the note count", async () => {
+    await expect(verify({ action: "FLAG", totalSubmittedCash: "600" })).rejects.toThrow(); // FLAG needs a note
+    await expect(verify({ totalSubmittedCash: "600" })).rejects.toMatchObject({ code: "CASH_VARIANCE" });
+    await expect(verify({ denominations: { "500": 1, "100": 1 }, looseCash: "10" })).rejects.toMatchObject({ code: "DENOMINATION_MISMATCH" });
+    const flagged = await verify({ action: "FLAG", totalSubmittedCash: "600", discrepancyNotes: "Officer short by 15 taka" });
+    expect(flagged.status).toBe("DISCREPANCY");
+    expect(await prisma.collectionReceipt.count({ where: { reconciliationBatchId: submittedId } })).toBe(0);
+  });
+
+  it("posts every slip atomically and books the accepted shortage", async () => {
+    const before = { cash: await gl("1010"), mfs: await gl("1030"), exp: await gl("5090"), savings: (await prisma.savingsAccount.findUniqueOrThrow({ where: { id: ids.savings } })).currentBalance };
+    const posted = await verify({ totalSubmittedCash: "600", denominations: { "500": 1, "50": 2 }, discrepancyNotes: "Officer short by 15 taka", acceptVariance: true });
+    expect(posted.status).toBe("VERIFIED");
+    expect(posted.items.every((i) => i.receiptNumber)).toBe(true);
+    const receipts = await prisma.collectionReceipt.findMany({ where: { reconciliationBatchId: submittedId } });
+    expect(receipts).toHaveLength(4);
+    expect(receipts.every((r) => r.collectorId === fo.id && r.receiptDate.getTime() === businessToday().getTime())).toBe(true);
+    expect((await gl("1010")).minus(before.cash).toFixed(2)).toBe("600.00"); // 615 cash slips − 15 shortage
+    expect((await gl("1030")).minus(before.mfs).toFixed(2)).toBe("500.00");
+    expect((await gl("5090")).minus(before.exp).toFixed(2)).toBe("15.00");
+    const savings = await prisma.savingsAccount.findUniqueOrThrow({ where: { id: ids.savings } });
+    expect(money(savings.currentBalance).minus(money(before.savings)).toFixed(2)).toBe("1000.00"); // 500 cash + 500 bKash
+    expect((await prisma.shareAccount.findUniqueOrThrow({ where: { id: ids.share } })).unpaidShareFine.toString()).toBe("5");
+    await expect(verify({})).rejects.toMatchObject({ code: "BATCH_NOT_REVIEWABLE" });
   });
 });

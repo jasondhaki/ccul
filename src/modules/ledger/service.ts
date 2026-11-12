@@ -21,6 +21,7 @@ export const LOCKABLE_TABLES = [
   "LeaseAccount",
   "CollectionReceipt",
   "PaymentVoucher",
+  "CollectionBatch",
 ] as const;
 export type LockableTable = (typeof LOCKABLE_TABLES)[number];
 

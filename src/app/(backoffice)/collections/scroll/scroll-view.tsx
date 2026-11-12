@@ -43,7 +43,8 @@ export function ScrollView({ scroll }: { scroll: DailyScroll }) {
           </label>
           <button type="button" onClick={go} className="min-h-10 rounded-md border border-stone-400 px-3 text-sm hover:bg-stone-100">{t("scroll.show")}</button>
           <button type="button" onClick={() => window.print()} className="min-h-10 rounded-md bg-blue-900 px-4 text-sm font-medium text-white hover:bg-blue-800">🖨 {t("actions.print")}</button>
-          <Link href="/collections/new" className="min-h-10 rounded-md bg-emerald-600 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-700">{t("actions.newReceipt")}</Link>
+          <Link href="/collections/batches" className="min-h-10 rounded-md border px-4 py-2 text-sm font-medium hover:bg-stone-50">{t("nav.batches")}</Link>
+          <Link href="/collections/new"className="min-h-10 rounded-md bg-emerald-600 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-700">{t("actions.newReceipt")}</Link>
         </div>
       </div>
 

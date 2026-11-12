@@ -145,7 +145,7 @@
   * Build the thumb-friendly mobile layout (`/field/due-list`, `/field/collect/[memberId]`, `/field/my-batch`) with $\ge 48\text{px}$ touch targets and strict server-side area/officer scope isolation.
   * Build 2-Tap Quick *Kisti* Collection bottom sheet staging `CollectionBatchItem` rows with client-generated UUID `idempotencyKey` and Provisional Field Receipt generation (`অস্থায়ী মাঠ আদায় স্লিপ`).
   * Build Officer End-of-Day Batch Submission (`OPEN` $\rightarrow$ `SUBMITTED`).
-* [ ] **6.2 Manager End-of-Day Batch Reconciliation Desk (`/collections/batches`)**
+* [x] **6.2 Manager End-of-Day Batch Reconciliation Desk (`/collections/batches`)**
   * Build split-screen reconciliation desk with physical note denomination calculator ($1000, 500, 200, 100, 50, 20, 10\text{ BDT}$), discrepancy flagging (`DISCREPANCY`), and atomic **Approve & Post Batch** (`POST /api/collections/batches/[batchId]/verify`) that commits all items to `CollectionReceipt`, `SubLedgerTransaction`, and `JournalEntry` in a single `prisma.$transaction()`.
 * [ ] **6.3 Automated Background Cron Jobs & Bangladeshi Bulk SMS Gateway**
   * Implement `src/lib/sms-gateway.ts` (SSL Wireless / MimSMS / GreenWeb / BulkSMSBD + Console Mock) and Nodemailer email dispatcher.
