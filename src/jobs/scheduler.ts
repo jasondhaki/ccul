@@ -5,6 +5,7 @@
  * and a missed night is caught up by the next run. All jobs are idempotent.
  */
 import cron from "node-cron";
+import { createEncryptedBackup } from "@/lib/backup";
 import { runJob, type JobKey } from "@/modules/jobs/service";
 
 const SCHEDULE: { expr: string; job: JobKey }[] = [
@@ -25,6 +26,9 @@ export function startScheduler() {
   if (g.__cmcculScheduler) return; // dev HMR / repeated register() calls
   g.__cmcculScheduler = true;
   SCHEDULE.forEach(({ expr, job }, i) => cron.schedule(expr, () => fire(job, "SCHEDULED"), { timezone: "Asia/Dhaka", name: `${job}-${i}`, noOverlap: true }));
+  cron.schedule("59 23 * * *", () => {
+    createEncryptedBackup().then((r) => console.info(`[scheduler] backup ${r.fileName} (${r.bytes} bytes)`)).catch((err) => console.error("[scheduler] encrypted backup failed", err));
+  }, { timezone: "Asia/Dhaka", name: "ENCRYPTED_BACKUP", noOverlap: true });
   // Self-healing: backfill any savings snapshots missed while the server was down.
   fire("EOD_SAVINGS_SNAPSHOT", "STARTUP");
   console.info(`[scheduler] ${SCHEDULE.length} cron jobs registered (Asia/Dhaka)`);

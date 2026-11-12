@@ -229,3 +229,30 @@ export async function getMyBatches(user: SessionUser) {
   }));
 }
 export type MyBatch = Awaited<ReturnType<typeof getMyBatches>>[number];
+
+export const FIELD_SHEET_ROLES = ["SUPER_ADMIN", "MANAGER", "ACCOUNTANT"] as const;
+
+/**
+ * দৈনিক মাঠ আদায় শীট — the printable sheet an officer carries: their scoped members with dues to
+ * month end. Built by evaluating the due list exactly as that officer would see it.
+ */
+export async function getFieldCollectionSheet(officerId: string) {
+  const officer = await prisma.user.findUnique({
+    where: { id: officerId },
+    select: { id: true, username: true, fullNameEn: true, fullNameBn: true, role: true, status: true, assignedAreaId: true, preferredLanguage: true, tokenVersion: true, assignedArea: { select: { nameEn: true, nameBn: true } } },
+  });
+  if (!officer || officer.role !== "FIELD_OFFICER") throw new HttpError(404, "OFFICER_NOT_FOUND", "Field officer not found.");
+  const { assignedArea, ...asUser } = officer;
+  const rows = (await getFieldDueList(asUser)).sort((a, b) => a.memberNumber.localeCompare(b.memberNumber));
+  return {
+    date: isoDate(businessToday()),
+    officer: { id: officer.id, fullNameEn: officer.fullNameEn, fullNameBn: officer.fullNameBn ?? officer.fullNameEn, areaEn: assignedArea?.nameEn ?? "", areaBn: assignedArea?.nameBn ?? "" },
+    rows,
+    totalDue: s(sum(rows.map((r) => money(r.totalDue)))),
+  };
+}
+export type FieldCollectionSheet = Awaited<ReturnType<typeof getFieldCollectionSheet>>;
+
+export async function listFieldOfficers() {
+  return prisma.user.findMany({ where: { role: "FIELD_OFFICER", status: "ACTIVE" }, orderBy: { fullNameEn: "asc" }, select: { id: true, fullNameEn: true, fullNameBn: true } });
+}

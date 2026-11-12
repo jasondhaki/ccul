@@ -30,6 +30,8 @@ const envSchema = z.object({
   S3_SECRET_ACCESS_KEY: z.string().optional(),
 
   BACKUP_STORAGE_DIR: z.string().default("./backups"),
+  PG_DUMP_BIN: z.string().optional(),
+  PG_DUMP_DOCKER_CONTAINER: z.string().optional(),
 });
 
 export type Env = z.infer<typeof envSchema>;

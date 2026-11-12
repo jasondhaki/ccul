@@ -16,6 +16,12 @@ export default auth((req) => {
   if (decision.kind === "forbidden") {
     return NextResponse.json({ error: "FORBIDDEN", message: "Auditors have read-only access." }, { status: 403 });
   }
-  if (decision.kind === "redirect") return NextResponse.redirect(new URL(decision.to, req.nextUrl.origin));
+  // Auth.js rewrites req.nextUrl/req.url to NEXTAUTH_URL's origin, which sent users to the wrong host whenever
+  // that env var differs from the address actually being browsed (LAN IP, port, proxy). Use the real Host header.
+  if (decision.kind === "redirect") {
+    const host = req.headers.get("x-forwarded-host") ?? req.headers.get("host") ?? req.nextUrl.host;
+    const proto = req.headers.get("x-forwarded-proto") ?? req.nextUrl.protocol.replace(":", "");
+    return NextResponse.redirect(new URL(decision.to, `${proto}://${host}`));
+  }
   return NextResponse.next();
 });

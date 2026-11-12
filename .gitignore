@@ -7,7 +7,11 @@ coverage/
 next-env.d.ts
 *.tsbuildinfo
 storage/
-backups/
+/backups/
 .env*
 !.env.example
 uploads/
+
+# Playwright
+/test-results/
+/playwright-report/

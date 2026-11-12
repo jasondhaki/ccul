@@ -157,7 +157,7 @@
 
 ---
 
-### Phase 7: Multi-Horizon Analytics Dashboard, Financial Statements & Backups (`[ ]`)
+### Phase 7: Multi-Horizon Analytics Dashboard, Financial Statements & Backups (`[x]`)
 **Required Context Files:** `docs/04-workflows-and-api.md`, `docs/05-ui-ux-and-views.md`, `docs/06-architecture-and-infra.md`
 
 * [x] **7.1 Screen 1: Executive Multi-Horizon Analytics Dashboard (`/`)**
@@ -171,7 +171,7 @@
     4. **Trial Balance (`রেওয়ামিল`)** (asserting $\sum \text{Debit} === \sum \text{Credit}$)
     5. **Balance Sheet (`উদ্বৃত্তপত্র`)** (asserting $\text{Assets} === \text{Liabilities} + \text{Equity}$)
   * Build the **Statutory Year-End Financial Closing Wizard** (`/accounting/year-end-close`) that allocates Net Surplus ($15\%$ to `3010 - Statutory Reserve Fund`, $3\%$ to `2080 - Co-operative Development Fund`, remainder to `3020 - Retained Earnings`) and sets `SystemSetting.closedThroughDate`.
-* [ ] **7.3 Encrypted Database Backups, Excel Exports & End-to-End Verification**
+* [x] **7.3 Encrypted Database Backups, Excel Exports & End-to-End Verification**
   * Build `scripts/backup-db.ts` (`pg_dump` + `gzip` + `AES-256-GCM`) and wire the one-click **`[💾 Download Encrypted Backup]`** button in `/accounting/settings`.
   * Build `exceljs` one-click `.xlsx` exports for Full Member & Share Directory, Active MSS/CESS/FDR Register, Active Loans & Defaulters Register, and Monthly General Ledger Workbook.
   * Build Printable A4 Landscape **Daily Field Collection Sheet (`দৈনিক মাঠ আদায় শীট`)**.
