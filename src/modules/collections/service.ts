@@ -449,7 +449,7 @@ async function applyLoanLine(tx: Tx, c: LineCtx, line: PostedLine, sign: 1 | -1,
  * Releases (lock=false) or re-locks (lock=true, receipt reversal) every guarantor/own pledge on a loan,
  * plus an FDR or MSS backing lien. Re-lock only touches pledges that settlement released.
  */
-async function setLoanLiens(tx: Tx, loan: { id: string; backedByFdrId: string | null; backedByTermDepositId: string | null; principalApproved: Prisma.Decimal }, lock: boolean) {
+export async function setLoanLiens(tx: Tx, loan: { id: string; backedByFdrId: string | null; backedByTermDepositId: string | null; principalApproved: Prisma.Decimal }, lock: boolean) {
   const pledges = await tx.loanGuarantor.findMany({ where: { loanAccountId: loan.id, isLienActive: !lock, ...(lock ? { releasedAt: { not: null } } : {}) } });
   for (const g of pledges) {
     if (g.guarantorMemberId) {

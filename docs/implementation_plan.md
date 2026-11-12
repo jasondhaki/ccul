@@ -127,7 +127,7 @@
   * Build `/savings/open-scheme` and `POST /api/savings/term-deposits` with pre-generated `TermInstallmentSchedule` rows ($60, 120, 168,$ or $252$ months due on the $10\text{th}$ of each month).
   * Enforce strict CESS Child Age validation ($1\text{ day} \le \text{Age} \le 12\text{ years}$ at enrollment) and mandatory Birth Registration Certificate / School Admission document upload via `src/lib/storage.ts`.
   * Build `/savings/open-fdr`, `POST /api/savings/fdr`, and Printable A4 **Official FDR Certificate (`স্থায়ী আমানত সনদপত্র`)**.
-* [ ] **5.3 Cooperative Loans (`Rin`), Guarantor Lien Locking & LPPF Settlement**
+* [x] **5.3 Cooperative Loans (`Rin`), Guarantor Lien Locking & LPPF Settlement**
   * Build Loan Application (`/loans/apply`) and `POST /api/loans/apply` supporting `GENERAL_LOAN`, `MSS_BACKED_LOAN` ($\ge 36$ paid installments check), `FDR_BACKED_LOAN` (up to $90\%$ of FDR), and `EMERGENCY_LOAN`.
   * Build Guarantor Pledge & Lien Calculator verifying $\sum \text{GuarantorPledges} + \text{OwnPledgedFunds} \ge \text{LoanPrincipal}$.
   * Build Approval & Atomic Disbursement (`POST /api/loans/[id]/disburse`) that locks `lienLockedAmount` on guarantor `ShareAccount`/`SavingsAccount` (or `FdrAccount.lienLockedForLoan`), generates `LoanRepaymentSchedule`, deducts upfront fees/LPPF, and issues the disbursement `PaymentVoucher`.
