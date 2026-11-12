@@ -14,6 +14,7 @@ import { NOTE_DENOMINATIONS } from "@/lib/receipt-codes";
 import { beginPosting, lockAccountForUpdate, postJournalEntryInsideTx } from "@/modules/ledger/service";
 import type { SessionUser } from "@/types/auth";
 import { itemToReceiptInput, type StagedLine } from "./field";
+import { queueCreditAlerts } from "@/modules/notifications/credit-alerts";
 import { amountString, postCollectionReceiptInsideTx } from "./service";
 
 export const BATCH_VIEW_ROLES = ["SUPER_ADMIN", "MANAGER", "ACCOUNTANT", "AUDITOR"] as const;
@@ -120,6 +121,7 @@ export async function verifyBatch(user: SessionUser, batchId: string, input: Ver
     throw unprocessable("DENOMINATION_MISMATCH", `Counted notes total ${countedCash(input.denominations, input.looseCash).toFixed(2)}, not ${submitted.toFixed(2)}.`);
   }
 
+  let posted: string[] = [];
   await prisma.$transaction(
     async (tx) => {
       // Lock order matches every posting path: SystemSetting → batch row → accounts.
@@ -159,6 +161,7 @@ export async function verifyBatch(user: SessionUser, batchId: string, input: Ver
         await tx.collectionBatchItem.update({ where: { id: item.id }, data: { isPostedToLedger: true, postedReceiptId: receipt.id } });
         receipts.push(receipt.receiptNumber);
       }
+      posted = receipts;
 
       let adjustment: string | null = null;
       if (!variance.isZero()) {
@@ -192,5 +195,6 @@ export async function verifyBatch(user: SessionUser, batchId: string, input: Ver
     },
     { timeout: 120_000 },
   );
+  queueCreditAlerts(posted); // only reached once the whole batch has committed
   return getBatchForReview(batchId);
 }

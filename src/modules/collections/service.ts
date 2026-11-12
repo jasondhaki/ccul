@@ -27,6 +27,7 @@ import {
   type SubLedgerInput,
   type Tx,
 } from "@/modules/ledger/service";
+import { queueCreditAlerts } from "@/modules/notifications/credit-alerts";
 import type { SessionUser } from "@/types/auth";
 import { allocateWaterfall } from "./waterfall";
 
@@ -720,6 +721,7 @@ export async function createReceipt(user: SessionUser, input: CreateReceiptInput
   if (prior) return { receipt: prior, replay: true };
   try {
     const receipt = await prisma.$transaction((tx) => postCollectionReceiptInsideTx(tx, user, input, meta), { timeout: 20_000 });
+    queueCreditAlerts([receipt.receiptNumber]); // after commit; never blocks or undoes the posting
     return { receipt, replay: false };
   } catch (err) {
     if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002" && String(err.meta?.target ?? "").includes("idempotencyKey")) {

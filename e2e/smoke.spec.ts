@@ -100,7 +100,7 @@ test.describe("back office (accountant)", () => {
     await page.getByRole("link", { name: /Download/ }).first().click();
     expect((await download).suggestedFilename()).toBe("CMCCUL-Members-Shares.xlsx");
     await expect(page.getByText("Only a Super Admin can download backups.")).toBeVisible();
-    const res = await page.request.post("/api/backups", { headers: { Origin: "http://localhost:3123" } });
+    const res = await page.request.post("/api/backups", { headers: { Origin: `http://localhost:${process.env.E2E_PORT ?? "3123"}` } });
     expect(res.status()).toBe(403);
   });
 });
@@ -148,4 +148,16 @@ test("teller menu hides statements and settings", async ({ page }) => {
   await expect(menu.getByRole("link", { name: "Members" })).toBeVisible();
   await expect(menu.getByRole("link", { name: "Financial Statements" })).toHaveCount(0);
   await expect(menu.getByRole("link", { name: "Settings & Exports" })).toHaveCount(0);
+});
+
+test("GL ledger presets and the daily journal", async ({ page }) => {
+  await login(page, "accountant");
+  await page.goto("/accounting?statement=gl-ledger&accounts=penalty");
+  await expect(page.locator("section").getByText("General Ledger", { exact: true })).toBeVisible();
+  await expect(page.locator("section")).toContainText("4030");
+  await page.getByLabel("Ledger head").selectOption("service");
+  await expect(page).toHaveURL(/accounts=service/);
+  await page.getByRole("button", { name: "Daily Journal" }).click();
+  await expect(page).toHaveURL(/statement=journal/);
+  await expect(page.locator("section").getByText("Transaction Journal", { exact: true })).toBeVisible();
 });

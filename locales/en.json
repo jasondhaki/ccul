@@ -1182,7 +1182,9 @@
       "receipts-payments": "Receipt & Payment",
       "income-expenditure": "Income & Expenditure",
       "trial-balance": "Trial Balance",
-      "balance-sheet": "Balance Sheet"
+      "balance-sheet": "Balance Sheet",
+      "gl-ledger": "GL Ledger",
+      "journal": "Daily Journal"
     },
     "titles": {
       "cash-book": "Cash Book",
@@ -1190,7 +1192,9 @@
       "receipts-payments": "Receipt & Payment Account",
       "income-expenditure": "Income & Expenditure Statement",
       "trial-balance": "Trial Balance",
-      "balance-sheet": "Balance Sheet"
+      "balance-sheet": "Balance Sheet",
+      "gl-ledger": "General Ledger",
+      "journal": "Transaction Journal"
     },
     "cols": {
       "date": "Date",
@@ -1245,7 +1249,13 @@
       "tbMismatch": "Trial balance does not agree — closing is blocked.",
       "badDate": "Enter the date as DD-MM-YYYY.",
       "superAdminOnly": "Only a Super Admin can close the books."
-    }
+    },
+    "ledgerHead": "Ledger head",
+    "presets": {
+      "service": "Service charge collections (4010, 4015, 4018)",
+      "penalty": "Penalty / fine collections (4020, 4030, 4040)"
+    },
+    "journalTruncated": "Showing the first {shown} of {total} entries. Narrow the dates to see the rest."
   },
   "fieldSheet": {
     "title": "Daily Field Collection Sheet",

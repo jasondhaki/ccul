@@ -70,10 +70,40 @@ export interface LedgerBookRow {
 
 /** ক্যাশ বহি (1010) or ব্যাংক লেজার (1020 + 1030): opening, every movement with a running balance, closing. */
 export async function getLedgerBook(kind: "CASH" | "BANK", from: Date, to: Date) {
+  return { kind, ...(await getGlLedger(kind === "CASH" ? [...CASH_CODES] : [...BANK_CODES], from, to)) };
+}
+
+/** Ready-made ledgers asked for by the committee: service charge and penalty (fine) collections. */
+export const LEDGER_PRESETS: Record<string, string[]> = {
+  service: ["4010", "4015", "4018"],
+  penalty: ["4020", "4030", "4040"],
+};
+
+/** Parses `?accounts=` (a preset name or comma-separated GL codes of one category). */
+export function parseLedgerAccounts(raw: string | null | undefined): string[] {
+  const codes = raw ? (LEDGER_PRESETS[raw] ?? raw.split(",").map((c) => c.trim()).filter(Boolean)) : LEDGER_PRESETS.service!;
+  if (codes.length === 0 || codes.length > 10) throw new HttpError(400, "INVALID_ACCOUNTS", "Choose between 1 and 10 GL heads.");
+  const categories = new Set(codes.map((c) => {
+    try {
+      return getGlAccount(c).category;
+    } catch {
+      throw new HttpError(400, "INVALID_ACCOUNTS", `Unknown GL head ${c}.`);
+    }
+  }));
+  if (categories.size > 1) throw new HttpError(400, "INVALID_ACCOUNTS", "All heads in one ledger must be of the same type.");
+  return [...new Set(codes)];
+}
+
+/**
+ * Ledger (খতিয়ান) of any GL head(s): opening, every posting with a running balance, closing.
+ * The running balance follows the heads' normal side (Dr for assets/expenses, Cr for the rest).
+ */
+export async function getGlLedger(codes: string[], from: Date, to: Date) {
   assertRange(from, to);
-  const codes: string[] = kind === "CASH" ? [...CASH_CODES] : [...BANK_CODES];
+  const category = getGlAccount(codes[0]!).category;
+  const drNormal = isDebitNormal(category);
   const opening = await glTotals(null, addDays(from, -1));
-  const openingBalance = sum(codes.map((c) => normalBalance("ASSET", opening.get(c))));
+  const openingBalance = sum(codes.map((c) => normalBalance(category, opening.get(c))));
   const lines = await prisma.journalLine.findMany({
     where: { glAccountCode: { in: codes }, journalEntry: { entryDate: { gte: from, lte: to } } },
     select: {
@@ -86,7 +116,7 @@ export async function getLedgerBook(kind: "CASH" | "BANK", from: Date, to: Date)
   const rows: LedgerBookRow[] = lines.map((l) => {
     const dr = money(l.debit);
     const cr = money(l.credit);
-    bal = bal.plus(dr).minus(cr);
+    bal = drNormal ? bal.plus(dr).minus(cr) : bal.plus(cr).minus(dr);
     return {
       date: isoDate(l.journalEntry.entryDate),
       entryNumber: l.journalEntry.entryNumber,
@@ -99,8 +129,8 @@ export async function getLedgerBook(kind: "CASH" | "BANK", from: Date, to: Date)
     };
   });
   return {
-    kind,
     accounts: codes.map(head),
+    category,
     from: isoDate(from),
     to: isoDate(to),
     openingBalance: s(openingBalance),
@@ -108,6 +138,43 @@ export async function getLedgerBook(kind: "CASH" | "BANK", from: Date, to: Date)
     totalCredit: s(sum(rows.map((r) => money(r.credit)))),
     closingBalance: s(bal),
     rows,
+  };
+}
+
+// ─────────────────────────────── Daily Transaction Journal ───────────────────────────────
+
+export const JOURNAL_MAX_ENTRIES = 1500;
+
+/** জাবেদা বহি: every journal entry in the period with its Dr/Cr lines, in posting order. */
+export async function getJournal(from: Date, to: Date) {
+  assertRange(from, to);
+  const where = { entryDate: { gte: from, lte: to } };
+  const [count, entries] = await Promise.all([
+    prisma.journalEntry.count({ where }),
+    prisma.journalEntry.findMany({
+      where,
+      orderBy: [{ entryDate: "asc" }, { entryNumber: "asc" }],
+      take: JOURNAL_MAX_ENTRIES,
+      select: {
+        entryNumber: true, entryDate: true, referenceType: true, narration: true, totalDebit: true, totalCredit: true,
+        lines: { select: { glAccountCode: true, debit: true, credit: true, subAccountNo: true }, orderBy: [{ debit: "desc" }, { glAccountCode: "asc" }] },
+      },
+    }),
+  ]);
+  return {
+    from: isoDate(from),
+    to: isoDate(to),
+    entryCount: count,
+    truncated: count > entries.length,
+    totalDebit: s(sum(entries.map((e) => money(e.totalDebit)))),
+    totalCredit: s(sum(entries.map((e) => money(e.totalCredit)))),
+    entries: entries.map((e) => ({
+      entryNumber: e.entryNumber,
+      date: isoDate(e.entryDate),
+      referenceType: e.referenceType,
+      narration: e.narration,
+      lines: e.lines.map((l) => ({ ...head(l.glAccountCode), subAccountNo: l.subAccountNo, debit: s(money(l.debit)), credit: s(money(l.credit)) })),
+    })),
   };
 }
 
@@ -383,20 +450,25 @@ export async function closeFinancialYear(
 
 // ─────────────────────────────── Dispatcher (page + API) ───────────────────────────────
 
-export const STATEMENTS = ["cash-book", "bank-ledger", "receipts-payments", "income-expenditure", "trial-balance", "balance-sheet"] as const;
+export const STATEMENTS = ["cash-book", "bank-ledger", "gl-ledger", "journal", "receipts-payments", "income-expenditure", "trial-balance", "balance-sheet"] as const;
 export type StatementKind = (typeof STATEMENTS)[number];
 
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
 
-/** Resolves ?statement=&from=&to= into a statement. Defaults: 1 Jan of the current year → today. */
-export async function loadStatement(kind: string, fromStr?: string | null, toStr?: string | null) {
+/**
+ * Resolves ?statement=&from=&to=[&accounts=] into a statement. Defaults: 1 Jan of the current year →
+ * today, except the journal, which defaults to a single day (a day book).
+ */
+export async function loadStatement(kind: string, fromStr?: string | null, toStr?: string | null, accounts?: string | null) {
   if (!(STATEMENTS as readonly string[]).includes(kind)) throw new HttpError(400, "INVALID_STATEMENT", `statement must be one of ${STATEMENTS.join(", ")}.`);
   for (const v of [fromStr, toStr]) if (v && !ISO.test(v)) throw new HttpError(400, "INVALID_DATE", "Dates must be YYYY-MM-DD.");
   const to = toStr ? toDateOnly(toStr) : businessToday();
-  const from = fromStr ? toDateOnly(fromStr) : toDateOnly(`${to.getUTCFullYear()}-01-01`);
+  const from = fromStr ? toDateOnly(fromStr) : kind === "journal" ? to : toDateOnly(`${to.getUTCFullYear()}-01-01`);
   switch (kind as StatementKind) {
     case "cash-book": return { kind: "cash-book" as const, data: await getLedgerBook("CASH", from, to) };
     case "bank-ledger": return { kind: "bank-ledger" as const, data: await getLedgerBook("BANK", from, to) };
+    case "gl-ledger": return { kind: "gl-ledger" as const, data: { ...(await getGlLedger(parseLedgerAccounts(accounts), from, to)), accountsParam: accounts || "service" } };
+    case "journal": return { kind: "journal" as const, data: await getJournal(from, to) };
     case "receipts-payments": return { kind: "receipts-payments" as const, data: await getReceiptsAndPayments(from, to) };
     case "income-expenditure": return { kind: "income-expenditure" as const, data: await getIncomeExpenditure(from, to) };
     case "trial-balance": return { kind: "trial-balance" as const, data: await getTrialBalance(to) };

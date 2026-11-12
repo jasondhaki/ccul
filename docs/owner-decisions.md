@@ -40,6 +40,10 @@ I made a sensible default for each item below so the work could keep going. We'l
 10. **Manual "Send SMS" button.** Staff can press it as many times as they like for the same defaulter. Each SMS is logged, but there's no limit.
     *Decide:* Allow only once per day or month?
 
+22. **Name at the end of the "account credited" SMS.** The template in your requirements ends with "(The MCCHS Ltd.)", so that's what the system sends. Everywhere else the organisation is called CMCCUL. *Decide:* Keep "The MCCHS Ltd." or change it? (It's one setting, `SMS_SIGNATURE`, so no code change is needed.)
+
+23. **Which payments trigger the "account credited" SMS.** It goes out for share, general savings, MSS/CESS installments, FDR deposits, loan principal repayments and lease rentals. For a loan or lease, "Current Balance" is the amount still owed. Fines, fees and loan interest don't send an SMS on their own. Each account on a receipt gets one SMS, so a receipt covering 3 accounts sends 3 SMS. *Decide:* Is that the right list, given every SMS costs money?
+
 ## Field collections
 
 11. **Who can approve a field officer's batch.** Any manager can approve any officer's batch. Managers can't approve their own.

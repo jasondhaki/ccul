@@ -1,0 +1,51 @@
+You are a Senior Full-Stack Software Engineer and System Architect. Your task is to design, architect, and develop a comprehensive web-based Co-operative Core Banking and Management Software System for the "Christian Mitabyayee Co-operative Credit Union Ltd." (খ্রীষ্টিয়ান মিতব্যয়ী কো-অপারেটিভ ক্রেডিট ইউনিয়ন লিঃ).
+
+Implement the following functional requirements, code-based cash collection ledgers, business rules, and core modules in detail, providing complete implementation code (Frontend, Backend, and Database Schema):
+
+### 1. Member Onboarding, KYC & Profile Management Module (Member Enrollment & Database)
+* **Member Registration & KYC Data Model:** Design database tables to store comprehensive member demographics, including full name (bilingual: Bengali & English), Father's/Spouse's name, Mother's name, present and permanent addresses, contact/mobile number, age, nationality, place of birth, religion, parish/church affiliation (মণ্ডলী), occupation, and workplace address.
+* **Biometrics, Media & Nominee Management:** Functionality to upload and store member photographs, digital or scanned specimen signatures, and up to 3 beneficiaries/nominees (storing nominee name, relationship, photograph, address, and percentage of share allocation).
+* **Automated ID Card Generation Engine:** System capability to dynamically render and generate a printable/downloadable Member ID Card (PDF/Image) populated with member metadata, photograph, and specimen signature.
+* **Passbook & Ledger Provisioning:** Automated generation of a unique Member ID and distinct Ledger/Account Numbers upon successful enrollment.
+
+### 2. Savings & Deposit Products Module (Savings & Deposit Schemes)
+The system must support multi-tier savings and deposit product configurations:
+* **General Savings Account:** Minimum initial deposit of BDT 20. Implement an automated batch job/cron service for semi-annual (June and December) simple interest accrual, calculated on the minimum cleared balance maintained between the 5th and the last day of each month, in compliance with Bangladesh Bank regulations and organizational bylaws.
+* **Monthly Savings Scheme (DPS / Recurring Deposit):** Support 5-year and 10-year tenures with configurable installment tiers (e.g., BDT 200, 500, 1000, 5000). Include an amortization/maturity schedule calculator for lump-sum payout at maturity, incorporating compound interest and maturity bonuses.
+* **Child Education Savings Scheme:** Targeted at minors aged 1 day to 12 years with 14-year and 21-year maturity tenures. Include document upload capabilities for Birth Registration Certificates or School Enrollment proof, alongside automated age-eligibility validation logic.
+* **Fixed Deposit Receipt (FDR / Term Deposit):** Module to manage fixed-term deposits, tracking principal investment, tenure, maturity dates, and automated dividend/interest accrual and payout schedules.
+
+### 3. Collection Voucher & Transaction Code Ledger Module
+Design the database general ledger (GL) mappings and data entry interfaces to process daily cash collections and generate official receipts mapped strictly to the following Chart of Accounts (COA) transaction codes:
+* **01:** Share Deposit
+* **02:** Loan Principal Repayment
+* **03:** Loan Interest / Service Charge
+* **04:** Loan Protection Provident Fund (LPPF)
+* **05:** Share Default Penalty
+* **06:** Loan Default Penalty (Late Fee)
+* **07:** General Savings Deposit
+* **08:** Child / Monthly Savings Scheme Installment
+* **09:** Deposit Default Penalty
+* **10:** Admission Fee / Application Form / Loan Form Fee
+* **11:** Passbook / Form / Fixed Deposit (FDR)
+* **12:** Duplicate Passbook / ID Card Issuance Fee
+* **13:** Development Fund / Cheque Book / FDR-Backed Loan Collection
+* **14:** Education Fund / FDR Interest Collection
+* **Others:** Miscellaneous Revenue/Collections
+
+### 4. Loan Management, Delinquency Tracking & Automated SMS Notification Engine
+* **Loan Origination, Underwriting & Amortization:** Manage loan sanctioning based on policy maturity or collateral conditions, configurable interest rates (e.g., 13% or 12%), guarantor mapping/tracking, and an EMI repayment schedule ledger.
+* **Automated Penalty & Delinquency Calculation:** Implement business logic to automatically calculate and apply late fees/penalties if monthly installments are not cleared within the designated grace period (e.g., between the 1st and 10th of each month).
+* **Automated SMS Gateway Integration & Defaulter Alert System:** Trigger real-time event-driven SMS notifications via an SMS Gateway webhook whenever an installment is posted or an account balance is updated. The payload must strictly adhere to the following template:
+  `Dear A/C holder - A/C #S16267 has been credited Tk.100.00 on 27/10/2026. Current Balance: 8727.00 (The MCCHS Ltd.)`
+  Additionally, implement an automated delinquency flagging system that generates defaulter alerts when an account misses consecutive monthly installments beyond a defined threshold.
+
+### 5. Core Accounting, General Ledger & Financial Reporting Engine
+* **Daily, Monthly & Annual Bookkeeping:** Maintain automated double-entry ledgers for the Cash Book, Bank Ledger, Service Charge collections, Penalty collections, and daily transaction journals.
+* **Balance Sheet & Year-End Closing:** Build a financial reporting engine capable of automatically generating monthly Income & Expenditure Statements, Trial Balances, Balance Sheets, and executing Year-End Financial Closing routines.
+
+### Deliverables Request:
+Please provide a production-grade, well-structured technical implementation guide and codebase covering the features and transaction codes above, including:
+1. **Relational Database Schema** (SQL DDL or Prisma ORM schema).
+2. **Backend Business Logic & RESTful APIs** (Controllers, Services, Interest/Penalty Calculation Cron Jobs).
+3. **Frontend User Interface Components** (React.js styled with Tailwind CSS).

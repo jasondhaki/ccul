@@ -1182,7 +1182,9 @@
       "receipts-payments": "প্রাপ্তি ও প্রদান",
       "income-expenditure": "আয়-ব্যয়",
       "trial-balance": "রেওয়ামিল",
-      "balance-sheet": "উদ্বৃত্তপত্র"
+      "balance-sheet": "উদ্বৃত্তপত্র",
+      "gl-ledger": "খতিয়ান",
+      "journal": "দৈনিক জাবেদা"
     },
     "titles": {
       "cash-book": "ক্যাশ বহি",
@@ -1190,7 +1192,9 @@
       "receipts-payments": "প্রাপ্তি ও প্রদান হিসাব",
       "income-expenditure": "আয়-ব্যয় হিসাব",
       "trial-balance": "রেওয়ামিল",
-      "balance-sheet": "উদ্বৃত্তপত্র"
+      "balance-sheet": "উদ্বৃত্তপত্র",
+      "gl-ledger": "সাধারণ খতিয়ান",
+      "journal": "লেনদেন জাবেদা বহি"
     },
     "cols": {
       "date": "তারিখ",
@@ -1245,7 +1249,13 @@
       "tbMismatch": "রেওয়ামিল মিলছে না — সমাপনী বন্ধ।",
       "badDate": "তারিখ DD-MM-YYYY আকারে লিখুন।",
       "superAdminOnly": "শুধু সুপার অ্যাডমিন হিসাব বন্ধ করতে পারেন।"
-    }
+    },
+    "ledgerHead": "খতিয়ান খাত",
+    "presets": {
+      "service": "সেবা মূল্য আদায় (৪০১০, ৪০১৫, ৪০১৮)",
+      "penalty": "জরিমানা আদায় (৪০২০, ৪০৩০, ৪০৪০)"
+    },
+    "journalTruncated": "{total}টি লেনদেনের প্রথম {shown}টি দেখানো হচ্ছে। বাকিগুলো দেখতে তারিখ ছোট করুন।"
   },
   "fieldSheet": {
     "title": "দৈনিক মাঠ আদায় শীট",

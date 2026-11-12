@@ -5,15 +5,17 @@ import { useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import { useLanguage } from "@/components/language-provider";
 import type { PrintOrg } from "@/components/receipt-print";
+import { CHART_OF_ACCOUNTS } from "@/lib/chart-of-accounts";
 import { formatDateBd, parseDateBd } from "@/lib/formatters";
 import type { TranslationKey } from "@/lib/i18n";
 import { isoDate } from "@/lib/interest-calculator";
 import type { LoadedStatement } from "@/modules/accounting/statements";
 
-const STATEMENTS = ["cash-book", "bank-ledger", "receipts-payments", "income-expenditure", "trial-balance", "balance-sheet"] as const;
+const STATEMENTS = ["cash-book", "bank-ledger", "gl-ledger", "journal", "receipts-payments", "income-expenditure", "trial-balance", "balance-sheet"] as const;
 
 type Row = { code: string; nameEn: string; nameBn: string; amount: string };
-const RANGED = new Set(["cash-book", "bank-ledger", "receipts-payments", "income-expenditure"]);
+const RANGED = new Set(["cash-book", "bank-ledger", "gl-ledger", "journal", "receipts-payments", "income-expenditure"]);
+type LedgerData = Extract<LoadedStatement, { kind: "cash-book" }>["data"] | Extract<LoadedStatement, { kind: "gl-ledger" }>["data"];
 
 export function Statements({ statement, org, canClose }: { statement: LoadedStatement; org: PrintOrg; canClose: boolean }) {
   const { t, locale, formatMoney, formatDate } = useLanguage();
@@ -23,14 +25,16 @@ export function Statements({ statement, org, canClose }: { statement: LoadedStat
   const toIso = "to" in data ? data.to : data.asOf;
   const [fromText, setFromText] = useState("from" in data ? formatDateBd(data.from) : formatDateBd(`${toIso.slice(0, 4)}-01-01`));
   const [toText, setToText] = useState(formatDateBd(toIso));
+  const [accounts, setAccounts] = useState(kind === "gl-ledger" ? (data as Extract<LoadedStatement, { kind: "gl-ledger" }>["data"]).accountsParam : "service");
   const [bad, setBad] = useState(false);
 
-  const go = (next: string) => {
+  const go = (next: string, acc = accounts) => {
     try {
       const to = isoDate(parseDateBd(toText));
-      const from = isoDate(parseDateBd(fromText));
+      // A fresh journal is a day book; other statements keep the chosen period.
+      const from = next === "journal" && kind !== "journal" ? to : isoDate(parseDateBd(fromText));
       setBad(false);
-      router.push(`/accounting?statement=${next}&from=${from}&to=${to}`);
+      router.push(`/accounting?statement=${next}&from=${from}&to=${to}${next === "gl-ledger" ? `&accounts=${encodeURIComponent(acc)}` : ""}`);
     } catch {
       setBad(true);
     }
@@ -58,8 +62,38 @@ export function Statements({ statement, org, canClose }: { statement: LoadedStat
   );
 
   let body: ReactNode;
-  if (kind === "cash-book" || kind === "bank-ledger") {
-    const d = statement.data as Extract<LoadedStatement, { kind: "cash-book" }>["data"];
+  if (kind === "journal") {
+    const d = statement.data as Extract<LoadedStatement, { kind: "journal" }>["data"];
+    body = (
+      <>
+        <table className="w-full border-collapse text-[2.9mm]">
+          <thead><tr className="border-b-2 border-stone-800">
+            {(["date", "voucher", "particulars", "debit", "credit"] as const).map((c) => <th key={c} className={`px-2 py-1 ${c === "debit" || c === "credit" ? "text-right" : "text-left"}`}>{t(`finStatements.cols.${c}`)}</th>)}
+          </tr></thead>
+          {d.entries.length === 0 && <tbody><tr><td colSpan={5} className="px-2 py-3 text-center text-stone-500">{t("finStatements.noEntries")}</td></tr></tbody>}
+          {d.entries.map((e) => (
+            <tbody key={e.entryNumber} className="break-inside-avoid border-b border-stone-300">
+              <tr className="bg-stone-50">
+                <td className="whitespace-nowrap px-2 pt-1 align-top">{formatDate(e.date)}</td>
+                <td className="whitespace-nowrap px-2 pt-1 align-top font-mono">{e.entryNumber}</td>
+                <td colSpan={3} className="px-2 pt-1 italic text-stone-700">{e.narration}</td>
+              </tr>
+              {e.lines.map((l, i) => (
+                <tr key={i}>
+                  <td colSpan={2} />
+                  <td className={`px-2 ${l.credit !== "0.00" ? "pl-8" : ""}`}>{l.code} · {name(l)}{l.subAccountNo ? ` (${l.subAccountNo})` : ""}</td>
+                  <Num v={l.debit} /><Num v={l.credit} />
+                </tr>
+              ))}
+            </tbody>
+          ))}
+          <tbody><tr className="border-t-2 border-stone-800 font-bold"><td colSpan={3} className="px-2 py-1">{t("finStatements.total")} ({d.entryCount})</td><Num v={d.totalDebit} b /><Num v={d.totalCredit} b /></tr></tbody>
+        </table>
+        {d.truncated && <p role="alert" className="mt-2 text-sm text-amber-800">{t("finStatements.journalTruncated", { shown: d.entries.length, total: d.entryCount })}</p>}
+      </>
+    );
+  } else if (kind === "cash-book" || kind === "bank-ledger" || kind === "gl-ledger") {
+    const d = statement.data as LedgerData;
     body = (
       <>
         <p className="mb-2 text-[3mm] text-stone-600">{d.accounts.map((a) => `${a.code} · ${name(a)}`).join(" | ")}</p>
@@ -176,6 +210,15 @@ export function Statements({ statement, org, canClose }: { statement: LoadedStat
           <label className="text-sm">{ranged ? t("finStatements.to") : t("finStatements.asOf")}
             <input value={toText} onChange={(e) => setToText(e.target.value)} placeholder="DD-MM-YYYY" inputMode="numeric" className="ml-1 w-32 rounded border border-stone-400 px-2 py-1 font-mono" />
           </label>
+          {kind === "gl-ledger" && (
+            <label className="text-sm">{t("finStatements.ledgerHead")}
+              <select value={accounts} onChange={(e) => { setAccounts(e.target.value); go("gl-ledger", e.target.value); }} className="ml-1 max-w-72 rounded border border-stone-400 px-2 py-1">
+                <option value="service">★ {t("finStatements.presets.service")}</option>
+                <option value="penalty">★ {t("finStatements.presets.penalty")}</option>
+                {CHART_OF_ACCOUNTS.map((h) => <option key={h.code} value={h.code}>{h.code} · {name(h)}</option>)}
+              </select>
+            </label>
+          )}
           <button type="submit" className="min-h-9 rounded-md border border-stone-400 px-3 text-sm hover:bg-stone-100">{t("finStatements.show")}</button>
           {bad && <span role="alert" className="text-sm text-rose-700">{t("finStatements.yearEnd.badDate")}</span>}
         </form>

@@ -15,6 +15,8 @@ const envSchema = z.object({
   SMS_API_URL: z.string().url().optional(),
   SMS_API_KEY: z.string().optional(),
   SMS_SENDER_ID: z.string().default("CMCCUL"),
+  // Sign-off appended to "account credited" SMS, e.g. "(The MCCHS Ltd.)".
+  SMS_SIGNATURE: z.string().default("The MCCHS Ltd."),
 
   SMTP_HOST: z.string().optional(),
   SMTP_PORT: z.coerce.number().int().positive().default(587),
