@@ -201,8 +201,9 @@ export async function postSubLedgerTx(tx: Tx, input: SubLedgerInput) {
 /**
  * Shifts a savings account's daily closing balances by `delta` from `date` onward, creating the
  * snapshot for `date` from the latest earlier closing balance when needed (5th–month-end rule input).
+ * `balanceAfter` is the account balance after this change; used only when the account has no earlier snapshot.
  */
-export async function applySavingsDailyDelta(tx: Tx, savingsAccountId: string, date: Date, delta: Decimal): Promise<void> {
+export async function applySavingsDailyDelta(tx: Tx, savingsAccountId: string, date: Date, delta: Decimal, balanceAfter: Decimal): Promise<void> {
   const existing = await tx.savingsDailyBalance.findUnique({ where: { savingsAccountId_balanceDate: { savingsAccountId, balanceDate: date } } });
   if (!existing) {
     const prior = await tx.savingsDailyBalance.findFirst({
@@ -210,7 +211,8 @@ export async function applySavingsDailyDelta(tx: Tx, savingsAccountId: string, d
       orderBy: { balanceDate: "desc" },
     });
     await tx.savingsDailyBalance.create({
-      data: { savingsAccountId, balanceDate: date, closingBalance: toDbMoney(money(prior?.closingBalance ?? 0)) },
+      // No history at all (e.g. migrated balance): start from the balance before this change.
+      data: { savingsAccountId, balanceDate: date, closingBalance: toDbMoney(prior ? money(prior.closingBalance) : balanceAfter.minus(delta)) },
     });
   }
   await tx.savingsDailyBalance.updateMany({

@@ -5,7 +5,7 @@
 import { prisma } from "@/lib/db";
 import { businessToday, daysInMonth, utcDate } from "@/lib/interest-calculator";
 import { Decimal, money, sum, ZERO } from "@/lib/money";
-import { buildMemberScopeWhere, HttpError } from "@/lib/rbac";
+import { buildMemberScopeWhere, buildReceiptScopeWhere, HttpError } from "@/lib/rbac";
 import { RECEIPT_CODE_LIST, type ReceiptCode } from "@/lib/receipt-codes";
 import type { SessionUser } from "@/types/auth";
 
@@ -237,3 +237,46 @@ export async function getPrintOrg() {
     nextReceiptNumber: o?.nextReceiptNumber ?? 0,
   };
 }
+
+/** দৈনিক স্ক্রল বহি: receipts of one day by scroll number × codes 01–15. Reversed receipts are listed but not totalled. */
+export async function getDailyScroll(user: SessionUser, date: Date) {
+  const receipts = await prisma.collectionReceipt.findMany({
+    where: { AND: [{ receiptDate: date }, buildReceiptScopeWhere(user)] },
+    orderBy: { scrollNumber: "asc" },
+    select: {
+      id: true, scrollNumber: true, receiptNumber: true, paymentMode: true, status: true, totalAmount: true,
+      member: { select: { memberNumber: true, fullNameEn: true, fullNameBn: true } },
+      collector: { select: { fullNameEn: true } },
+      lineItems: { select: { rowCode: true, amount: true } },
+    },
+  });
+  const totals = Object.fromEntries(RECEIPT_CODE_LIST.map((c) => [c, ZERO])) as Record<ReceiptCode, Decimal>;
+  let grand = ZERO;
+  let cash = ZERO;
+  const rows = receipts.map((r) => {
+    const byCode: Partial<Record<ReceiptCode, string>> = {};
+    for (const code of RECEIPT_CODE_LIST) {
+      const amt = sum(r.lineItems.filter((l) => l.rowCode === code).map((l) => money(l.amount)));
+      if (amt.isZero()) continue;
+      byCode[code] = s(amt);
+      if (r.status === "POSTED") totals[code] = totals[code].plus(amt);
+    }
+    if (r.status === "POSTED") {
+      grand = grand.plus(money(r.totalAmount));
+      if (r.paymentMode === "CASH") cash = cash.plus(money(r.totalAmount));
+    }
+    return {
+      id: r.id, scrollNumber: r.scrollNumber, receiptNumber: r.receiptNumber, paymentMode: r.paymentMode, status: r.status,
+      memberNumber: r.member.memberNumber, memberNameEn: r.member.fullNameEn, memberNameBn: r.member.fullNameBn, collector: r.collector.fullNameEn,
+      byCode, total: s(money(r.totalAmount)),
+    };
+  });
+  return {
+    date: date.toISOString().slice(0, 10),
+    rows,
+    totals: Object.fromEntries(RECEIPT_CODE_LIST.map((c) => [c, s(totals[c])])) as Record<ReceiptCode, string>,
+    grandTotal: s(grand),
+    cashTotal: s(cash),
+  };
+}
+export type DailyScroll = Awaited<ReturnType<typeof getDailyScroll>>;

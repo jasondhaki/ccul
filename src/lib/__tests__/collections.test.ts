@@ -143,7 +143,7 @@ describe.skipIf(!reachable)("15-code receipt engine & reversal", () => {
     const savings = await prisma.savingsAccount.findUniqueOrThrow({ where: { id: m.savings } });
     expect(savings.currentBalance.toString()).toBe("3500");
     const snap = await prisma.savingsDailyBalance.findUniqueOrThrow({ where: { savingsAccountId_balanceDate: { savingsAccountId: m.savings, balanceDate: today } } });
-    expect(snap.closingBalance.toString()).toBe("500"); // no prior snapshot in this fixture → starts from 0 + deposit
+    expect(snap.closingBalance.toString()).toBe("3500"); // no earlier snapshot: seeded from the real balance
 
     const term = await prisma.termDepositAccount.findUniqueOrThrow({ where: { id: m.term }, include: { installmentSchedule: { orderBy: { installmentNo: "asc" } } } });
     expect(term.principalDeposited.toString()).toBe("1000");

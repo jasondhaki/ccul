@@ -260,7 +260,7 @@ async function applyLine(tx: Tx, c: LineCtx, line: PostedLine, sign: 1 | -1): Pr
         const balance = money(acc.currentBalance).plus(a);
         if (balance.lt(money(acc.lienLockedAmount))) throw unprocessable("REVERSAL_BLOCKED_BY_LIEN", `${acc.accountNumber}: savings balance would fall below its lien.`);
         await tx.savingsAccount.update({ where: { id }, data: { currentBalance: toDbMoney(balance) } });
-        await applySavingsDailyDelta(tx, id, c.date, a);
+        await applySavingsDailyDelta(tx, id, c.date, a, balance);
         await postSubLedgerTx(tx, subLedger(c, sign, { transactionType: "SAVINGS_DEPOSIT", referenceAccountType: "SAVINGS", referenceAccountId: id, referenceAccountNo: acc.accountNumber, rowCode: line.rowCode, balanceAfter: balance, remarks: null }, line.amount));
       } else {
         const unpaid = money(acc.unpaidDepositFine).minus(a);

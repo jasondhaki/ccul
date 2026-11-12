@@ -95,7 +95,7 @@
 
 ---
 
-### Phase 4: Core Double-Entry Ledger, 15-Code Receipt Terminal & Vouchers (`[ ]`)
+### Phase 4: Core Double-Entry Ledger, 15-Code Receipt Terminal & Vouchers (`[x]`)
 **Required Context Files:** `docs/01-domain-and-financial-rules.md`, `docs/04-workflows-and-api.md`, `docs/05-ui-ux-and-views.md`
 
 * [x] **4.1 Core ACID Double-Entry & Sub-Ledger Transaction Engine (`src/modules/ledger`)**
@@ -110,7 +110,7 @@
   * Implement full **10-Key Numpad Keyboard Navigation** (`Enter` on Member No fetches profile & focuses Row `01`; `Enter`/`Down Arrow` moves down rows `01`–`15`; `Up Arrow` moves up; `F9` triggers `[⚡ Quick Fill Due Amounts]`; `Ctrl + Enter` saves and triggers print).
   * Implement multi-account dropdowns in the `হিসাব নং` column and `[+ Split]` row duplication for members with multiple MSS/CESS accounts.
   * Build Printable Receipt templates (`@media print`) supporting both **A5 Dual-Copy (Office Copy + Member Copy)** and **$80\text{mm}$ Thermal POS** layouts with bilingual headers and signature lines (`জমাদানকারীর স্বাক্ষর`, `আদায়কারীর স্বাক্ষর`, `ব্যবস্থাপক`).
-* [ ] **4.4 Daily Cash Scroll (`দৈনিক স্ক্রল বহি`) & Payment Vouchers (`/vouchers`)**
+* [x] **4.4 Daily Cash Scroll (`দৈনিক স্ক্রল বহি`) & Payment Vouchers (`/vouchers`)**
   * Build Daily Cash Scroll Matrix (`/collections/scroll`) displaying rows of receipts by `scrollNumber` against columns `01`–`15` with sticky column totals.
   * Build `POST /api/vouchers` and `/vouchers/new` UI for `SAVINGS_WITHDRAWAL`, `SHARE_REFUND`, `TERM_MATURITY_PAYOUT`, `FDR_ENCASHMENT`, `OFFICE_EXPENSE`, and `BANK_CONTRA`.
   * Implement the mandatory **Specimen Signature Verification Modal (`নমুনা স্বাক্ষর`)** that pops up and requires verification before any member withdrawal or encashment voucher can be submitted.
