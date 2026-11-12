@@ -65,7 +65,7 @@
   * Configure Auth.js v5 Credentials provider in `src/auth.ts` with `bcrypt` ($12$ rounds) password verification and JWT `tokenVersion` checking.
   * Build bilingual Login screen (`/login`) and route protection in `src/middleware.ts` separating `(backoffice)` and `(field-mobile)` route groups.
   * Persist the `[ EN | বাংলা ]` toggle to `User.preferredLanguage` for the signed-in user (cookie persistence shipped in 1.4).
-* [ ] **2.2 RBAC Guards, Field Officer Scope Isolation & Audit Logger**
+* [x] **2.2 RBAC Guards, Field Officer Scope Isolation & Audit Logger**
   * Implement `src/lib/rbac.ts` (`requireRole()`, `buildMemberScopeWhere()`, `buildReceiptScopeWhere()`, and `closedThroughDate` fiscal lock guard).
   * Implement `src/lib/audit.ts` transactional audit writer with automatic secret redaction (`sanitizeForAudit()`).
   * Build Staff Management UI (`/accounting/settings/staff`) supporting atomic staff suspension/termination (`tokenVersion` increment + automatic member portfolio reassignment).

@@ -15,6 +15,7 @@ const isPublicPath = (p: string) => p === LOGIN_PATH || p.startsWith("/api/auth/
 export type RouteDecision =
   | { kind: "allow" }
   | { kind: "unauthorized" } // API request without a valid session → 401 JSON
+  | { kind: "forbidden" } // AUDITOR attempting a mutating API call → 403 JSON
   | { kind: "redirect"; to: string };
 
 /**
@@ -22,14 +23,17 @@ export type RouteDecision =
  * FIELD_OFFICER-only; every other page is `(backoffice)`. Fine-grained per-action checks
  * happen server-side in rbac.ts, never here alone.
  */
-export function decideRoute(pathname: string, role: Role | null): RouteDecision {
+export function decideRoute(pathname: string, role: Role | null, method = "GET"): RouteDecision {
   if (!role) {
     if (isPublicPath(pathname)) return { kind: "allow" };
     if (isApiPath(pathname)) return { kind: "unauthorized" };
     return { kind: "redirect", to: `${LOGIN_PATH}?callbackUrl=${encodeURIComponent(pathname)}` };
   }
   if (pathname === LOGIN_PATH) return { kind: "redirect", to: homeForRole(role) };
-  if (isApiPath(pathname)) return { kind: "allow" };
+  if (isApiPath(pathname)) {
+    const readOnly = method === "GET" || method === "HEAD" || method === "OPTIONS";
+    return role === "AUDITOR" && !readOnly && !isPublicPath(pathname) ? { kind: "forbidden" } : { kind: "allow" };
+  }
   if (role === "FIELD_OFFICER") return isFieldPath(pathname) ? { kind: "allow" } : { kind: "redirect", to: FIELD_HOME };
   return isFieldPath(pathname) ? { kind: "redirect", to: BACKOFFICE_HOME } : { kind: "allow" };
 }

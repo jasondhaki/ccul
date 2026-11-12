@@ -1,5 +1,6 @@
 import bcrypt from "bcryptjs";
 import { z } from "zod";
+import { writeAudit } from "@/lib/audit";
 import { prisma } from "@/lib/db";
 import type { SessionUser } from "@/types/auth";
 
@@ -73,19 +74,16 @@ export async function recordLoginAttempt(
   const role = result.ok ? result.user.role : result.role;
   // AuditLog.userId is a required FK; attempts on unknown usernames have no row to attach to.
   if (!userId || !role) return;
-  await prisma.$transaction([
-    prisma.auditLog.create({
-      data: {
-        userId,
-        actorRole: role,
-        action: result.ok ? "USER_LOGIN_SUCCESS" : "USER_LOGIN_FAILED",
-        entityType: "User",
-        entityId: userId,
-        afterData: result.ok ? { username: meta.username } : { username: meta.username, reason: result.reason },
-        ipAddress: meta.ipAddress ?? null,
-        userAgent: meta.userAgent ?? null,
-      },
-    }),
-    ...(result.ok ? [prisma.user.update({ where: { id: userId }, data: { lastLoginAt: new Date() } })] : []),
-  ]);
+  await prisma.$transaction(async (tx) => {
+    await writeAudit(tx, {
+      actor: { id: userId, role },
+      action: result.ok ? "USER_LOGIN_SUCCESS" : "USER_LOGIN_FAILED",
+      entityType: "User",
+      entityId: userId,
+      after: result.ok ? { username: meta.username } : { username: meta.username, reason: result.reason },
+      ipAddress: meta.ipAddress,
+      userAgent: meta.userAgent,
+    });
+    if (result.ok) await tx.user.update({ where: { id: userId }, data: { lastLoginAt: new Date() } });
+  });
 }
