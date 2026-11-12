@@ -11,7 +11,7 @@ export default async function NewMemberPage() {
   if (!user || !(MEMBER_WRITE_ROLES as readonly string[]).includes(user.role)) {
     return (
       <main className="p-6">
-        <p role="alert" className="rounded-md bg-red-50 p-4 text-red-800"><T k="staff.forbidden" /></p>
+        <p role="alert" className="rounded-md bg-red-50 p-4 text-red-800"><T k="common.forbidden" /></p>
       </main>
     );
   }

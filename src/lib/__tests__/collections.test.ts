@@ -8,6 +8,7 @@ import { addDays, businessToday, isoDate } from "@/lib/interest-calculator";
 import { Decimal, money } from "@/lib/money";
 import { createReceipt, createReceiptSchema, reverseReceipt, type CreateReceiptInput } from "@/modules/collections/service";
 import { allocateWaterfall } from "@/modules/collections/waterfall";
+import { getTerminalContext } from "@/modules/collections/queries";
 import { postJournalEntryInsideTx } from "@/modules/ledger/service";
 import type { SessionUser } from "@/types/auth";
 
@@ -106,6 +107,16 @@ describe.skipIf(!reachable)("15-code receipt engine & reversal", () => {
       data: { memberId: mem.id, accountNumber: `FDR-C${tag}-01`, principalAmount: "10000.00", tenureMonths: 12, interestRate: "9.00", maturityAmount: "10900.00", startDate: today, maturityDate: addDays(today, 365) },
     });
     m.fdr = fdr.id;
+  });
+
+  it("builds terminal options with quick-fill dues per code", async () => {
+    const ctx = await getTerminalContext(teller, { memberNumber: `CMCCUL:M:C${tag}1` });
+    expect(ctx.member.id).toBe(m.member);
+    expect(ctx.options["08"]).toEqual([expect.objectContaining({ subTypeKey: "MSS_DEPOSIT", targetId: m.term, suggestedDue: expect.stringMatching(/^(1000|1500)\.00$/) })]); // 2 overdue (+1 if due this month)
+    expect(ctx.options["09"][0]).toMatchObject({ subTypeKey: "TERM_DEPOSIT_FINE", suggestedDue: "20.00" });
+    expect(ctx.options["02"][0]).toMatchObject({ targetId: m.loan, suggestedDue: expect.stringMatching(/^(500|1000)\.00$/) });
+    expect(ctx.options["11"].map((o) => o.subTypeKey)).toEqual(["PASSBOOK_FEE", "FDR_DEPOSIT"]);
+    await expect(getTerminalContext(teller, { memberNumber: "does-not-exist" })).rejects.toMatchObject({ statusCode: 404 });
   });
 
   it("posts a multi-code receipt atomically: sub-ledgers, waterfall, GL, numbering, words", async () => {

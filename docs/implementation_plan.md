@@ -105,7 +105,7 @@
 * [x] **4.2 The 15-Code Collection Receipt Processor & Waterfall Allocator (`src/modules/collections`)**
   * Implement `POST /api/receipts` atomic pipeline handling all 15 receipt codes (`01` through `15`), `subTypeKey` disambiguation for compound rows (`10`, `11`, `12`, `13`, `14`), sequential `receiptNumber` & daily `scrollNumber` generation, `SavingsDailyBalance` upsert on Code `07`, and chronological waterfall schedule allocation (`Fines -> Interest -> Principal`) on Codes `02`, `03`, `08`, `13`, `14`.
   * Implement `POST /api/receipts/[id]/reverse` (PIN-gated Receipt Reversal / Void workflow that restores sub-account balances, reopens schedule rows, and posts an offsetting `REVERSAL` `JournalEntry`).
-* [ ] **4.3 Screen 2: Digital 15-Code Collection Receipt Terminal UI (`/collections/new`)**
+* [x] **4.3 Screen 2: Digital 15-Code Collection Receipt Terminal UI (`/collections/new`)**
   * Build the paper-mirror collection form matching CMCCUL's physical receipt (`pp.jpeg`) side-by-side with the live Member 360° Quick Summary Card.
   * Implement full **10-Key Numpad Keyboard Navigation** (`Enter` on Member No fetches profile & focuses Row `01`; `Enter`/`Down Arrow` moves down rows `01`–`15`; `Up Arrow` moves up; `F9` triggers `[⚡ Quick Fill Due Amounts]`; `Ctrl + Enter` saves and triggers print).
   * Implement multi-account dropdowns in the `হিসাব নং` column and `[+ Split]` row duplication for members with multiple MSS/CESS accounts.
