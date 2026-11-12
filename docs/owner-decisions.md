@@ -66,6 +66,6 @@ I made a sensible default for each item below so the work could keep going. We'l
 
 ## Housekeeping
 
-20. **Pushing to GitHub.** All work since Phase 6.1 is committed on this computer but not uploaded to GitHub. *Decide:* When should I push?
+20. ~~**Pushing to GitHub.** All work since Phase 6.1 is committed on this computer but not uploaded to GitHub.~~ ✅ Done: pushed to GitHub on 12-11-2026.
 
 21. **Checking the screens yourself.** The dashboard charts, the financial statements, the year-end wizard and the print layouts have passed the automated checks. The new browser tests (`npm run test:e2e`) click through them in a real browser, but a person should still look over the layouts and printouts.
