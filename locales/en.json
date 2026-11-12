@@ -694,5 +694,46 @@
       "MEMBER_NOT_FOUND": "No member found with that number.",
       "generic": "Could not post. Nothing was saved — please try again."
     }
+  },
+  "savingsInterest": {
+    "title": "General Savings Bi-Annual Interest",
+    "intro": "Interest is earned on each month's lowest closing balance between the 5th and the last day of the month, at the account rate ÷ 12.",
+    "year": "Year",
+    "period": "Half-year",
+    "JAN_JUN": "January – June (posted 30 June)",
+    "JUL_DEC": "July – December (posted 31 December)",
+    "preview": "Preview",
+    "post": "Post interest",
+    "confirm": "I have reviewed the preview and want to post {count} credits totalling {total}.",
+    "notComplete": "This half-year has not ended yet — figures are provisional and cannot be posted until after {date}.",
+    "account": "Account",
+    "member": "Member",
+    "rate": "Rate %",
+    "interest": "Interest",
+    "posted": "Already posted",
+    "total": "Total to post",
+    "accounts": "{count} accounts",
+    "done": "Posted {count} credits totalling {total} ({entry}).",
+    "months": {
+      "1": "Jan",
+      "2": "Feb",
+      "3": "Mar",
+      "4": "Apr",
+      "5": "May",
+      "6": "Jun",
+      "7": "Jul",
+      "8": "Aug",
+      "9": "Sep",
+      "10": "Oct",
+      "11": "Nov",
+      "12": "Dec"
+    },
+    "errors": {
+      "PERIOD_NOT_COMPLETE": "This half-year has not ended yet.",
+      "NOTHING_TO_POST": "Interest for this half-year is already posted.",
+      "PERIOD_CLOSED": "The posting date falls in a closed accounting period.",
+      "FORBIDDEN": "Only a Manager or Super Admin can post interest.",
+      "generic": "Could not complete the request. Nothing was posted."
+    }
   }
 }

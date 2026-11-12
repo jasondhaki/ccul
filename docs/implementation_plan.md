@@ -120,7 +120,7 @@
 ### Phase 5: Savings Schemes (General, MSS, CESS, FDR), Loans, Leases & Guarantor Liens (`[ ]`)
 **Required Context Files:** `docs/01-domain-and-financial-rules.md`, `docs/04-workflows-and-api.md`, `docs/05-ui-ux-and-views.md`
 
-* [ ] **5.1 General Savings Bi-Annual Interest Engine (June 30 & Dec 31)**
+* [x] **5.1 General Savings Bi-Annual Interest Engine (June 30 & Dec 31)**
   * Build `/savings/biannual-interest` screen and `POST /api/savings/biannual-interest` (`PREVIEW` and `POST` modes).
   * Compute $\min_{d \in [5, T_m]} B(d)$ for each month in `JAN_JUN` or `JUL_DEC` from `SavingsDailyBalance`, preview member-by-member interest table, and post compound `JournalEntry` (`Debit 5010`, `Credit 2020`) + `SavingsInterestPosting` records in one click.
 * [ ] **5.2 Monthly Savings (MSS 5/10Y), Child Education (CESS 14/21Y) & FDR Module**
