@@ -415,6 +415,35 @@
       "STEP_UP_FAILED": "Failed PIN"
     }
   },
+  "areas": {
+    "title": "Parishes & Area Centers",
+    "add": "Add Area",
+    "code": "Area Code",
+    "nameEn": "Area Name (English)",
+    "nameBn": "Area Name (Bengali)",
+    "church": "Parish / Church (মণ্ডলী)",
+    "meetingDay": "Collection Day",
+    "noDay": "— Not fixed —",
+    "officers": "Field Officers",
+    "activeMembers": "Active Members",
+    "assignOfficer": "Assign Field Officer",
+    "unassigned": "Unassigned officers",
+    "remove": "Remove from area",
+    "deactivate": "Deactivate",
+    "activate": "Activate",
+    "inactive": "Inactive",
+    "saved": "Saved.",
+    "forbidden": "Only a Super Admin or Manager can change areas.",
+    "days": {
+      "SATURDAY": "Saturday",
+      "SUNDAY": "Sunday",
+      "MONDAY": "Monday",
+      "TUESDAY": "Tuesday",
+      "WEDNESDAY": "Wednesday",
+      "THURSDAY": "Thursday",
+      "FRIDAY": "Friday"
+    }
+  },
   "common": {
     "loading": "Loading…",
     "noResults": "No results found.",

@@ -82,7 +82,7 @@
 ### Phase 3: Parishes/Areas, Member Enrollment, Nominees & Printable CR80 ID Card (`[ ]`)
 **Required Context Files:** `docs/01-domain-and-financial-rules.md`, `docs/02-database-and-ledger-schema.md`, `docs/05-ui-ux-and-views.md`
 
-* [ ] **3.1 Parish / Area Center Management**
+* [x] **3.1 Parish / Area Center Management**
   * Build CRUD service and UI for `AreaCenter` (`মণ্ডলী` / Parish zones) and Field Officer assignment.
 * [ ] **3.2 Member Enrollment, KYC Validation & Default Accounts**
   * Implement `src/lib/validations/kyc.ts` enforcing BD mobile regex (`^01[3-9]\d{8}$`), 10/13/17-digit NID/Birth Cert validation, and $1$–$3$ Nominees summing strictly to $100.00\%$ (`sharePercentage`).
