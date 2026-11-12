@@ -72,10 +72,10 @@ export async function getTerminalContext(user: SessionUser, ref: { memberNumber?
         },
       },
       leases: {
-        where: { lifecycleStatus: { notIn: ["SETTLED", "REJECTED", "REPOSSESSED"] } },
+        where: { lifecycleStatus: { notIn: ["REJECTED", "REPOSSESSED"] }, ownershipStatus: "SAMITI_OWNED" },
         orderBy: { leaseNumber: "asc" },
         select: {
-          id: true, leaseNumber: true, assetName: true, outstandingBalance: true, rentalAmount: true, downPayment: true, lifecycleStatus: true,
+          id: true, leaseNumber: true, assetName: true, outstandingBalance: true, rentalAmount: true, downPayment: true, lifecycleStatus: true, buyoutResidualAmount: true,
           principalRecovered: true, profitEarned: true,
           rentalSchedule: { orderBy: { dueDate: "asc" }, select: { dueDate: true, expectedPrincipal: true, expectedProfit: true } },
         },
@@ -84,7 +84,7 @@ export async function getTerminalContext(user: SessionUser, ref: { memberNumber?
   });
   if (!member) throw new HttpError(404, "MEMBER_NOT_FOUND", "No member with that number.");
 
-  const [fundedFdr, paidDown] = await Promise.all([
+  const [fundedFdr, paidDown, paidBuyout] = await Promise.all([
     prisma.receiptLineItem.findMany({
       where: { subTypeKey: "FDR_DEPOSIT", targetSubAccountId: { in: member.fdrAccounts.map((f) => f.id) }, receipt: { status: "POSTED" } },
       select: { targetSubAccountId: true },
@@ -93,7 +93,12 @@ export async function getTerminalContext(user: SessionUser, ref: { memberNumber?
       where: { subTypeKey: "LEASE_DOWN_PAYMENT", targetSubAccountId: { in: member.leases.map((l) => l.id) }, receipt: { status: "POSTED" } },
       select: { targetSubAccountId: true },
     }),
+    prisma.receiptLineItem.findMany({
+      where: { subTypeKey: "LEASE_BUYOUT", targetSubAccountId: { in: member.leases.map((l) => l.id) }, receipt: { status: "POSTED" } },
+      select: { targetSubAccountId: true },
+    }),
   ]);
+  const buyoutPaid = new Set(paidBuyout.map((r) => r.targetSubAccountId));
   const funded = new Set(fundedFdr.map((r) => r.targetSubAccountId));
   const downPaid = new Set(paidDown.map((r) => r.targetSubAccountId));
 
@@ -184,6 +189,7 @@ export async function getTerminalContext(user: SessionUser, ref: { memberNumber?
       rentalPrincipalDue: s(open(sum(rows.map((r) => money(r.expectedPrincipal))), l.principalRecovered)),
       rentalProfitDue: s(open(sum(rows.map((r) => money(r.expectedProfit))), l.profitEarned)),
       downPaymentDue: downPaid.has(l.id) ? "0.00" : s(money(l.downPayment)),
+      buyoutDue: l.lifecycleStatus === "SETTLED" && !buyoutPaid.has(l.id) ? s(money(l.buyoutResidualAmount)) : "0.00",
     };
   });
   for (const l of leases) {
@@ -192,7 +198,8 @@ export async function getTerminalContext(user: SessionUser, ref: { memberNumber?
       add("15", "LEASE_RENTAL", acc, money(l.rentalPrincipalDue));
       add("15", "LEASE_PROFIT", acc, money(l.rentalProfitDue));
     }
-    if (l.downPaymentDue !== "0.00") add("15", "LEASE_DOWN_PAYMENT", acc, money(l.downPaymentDue));
+    if (l.downPaymentDue !== "0.00" && l.lifecycleStatus !== "SETTLED") add("15", "LEASE_DOWN_PAYMENT", acc, money(l.downPaymentDue));
+    if (l.buyoutDue !== "0.00") add("15", "LEASE_BUYOUT", acc, money(l.buyoutDue));
   }
 
   return {

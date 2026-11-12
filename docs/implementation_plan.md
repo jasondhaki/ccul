@@ -117,7 +117,7 @@
 
 ---
 
-### Phase 5: Savings Schemes (General, MSS, CESS, FDR), Loans, Leases & Guarantor Liens (`[ ]`)
+### Phase 5: Savings Schemes (General, MSS, CESS, FDR), Loans, Leases & Guarantor Liens (`[x]`)
 **Required Context Files:** `docs/01-domain-and-financial-rules.md`, `docs/04-workflows-and-api.md`, `docs/05-ui-ux-and-views.md`
 
 * [x] **5.1 General Savings Bi-Annual Interest Engine (June 30 & Dec 31)**
@@ -132,7 +132,7 @@
   * Build Guarantor Pledge & Lien Calculator verifying $\sum \text{GuarantorPledges} + \text{OwnPledgedFunds} \ge \text{LoanPrincipal}$.
   * Build Approval & Atomic Disbursement (`POST /api/loans/[id]/disburse`) that locks `lienLockedAmount` on guarantor `ShareAccount`/`SavingsAccount` (or `FdrAccount.lienLockedForLoan`), generates `LoanRepaymentSchedule`, deducts upfront fees/LPPF, and issues the disbursement `PaymentVoucher`.
   * Build automatic Guarantor Lien release upon loan settlement (`principalOutstanding == 0`) and the **LPPF Death/Disability Claim Write-Off** workflow (`Debit 2050`, `Credit 1040`).
-* [ ] **5.4 Asset Lease / Hire Purchase (`Ijara`) Contract Engine**
+* [x] **5.4 Asset Lease / Hire Purchase (`Ijara`) Contract Engine**
   * Build Lease creation and disbursement workflows (`src/modules/leases`) tracking `assetName`, `serialOrChassisNo`, `registrationNo`, `assetCost`, `downPayment`, `totalMarkupProfit`, `rentalSchedule`, and `ownershipStatus` (`SAMITI_OWNED` $\rightarrow$ `TRANSFERRED_TO_MEMBER` or `REPOSSESSED`).
   * Build Printable A4 **Asset Ownership Transfer Certificate (`মালিকানা হস্তান্তর সনদ`)** unlocked when $100\%$ of lease rentals and buyout fees are paid.
 

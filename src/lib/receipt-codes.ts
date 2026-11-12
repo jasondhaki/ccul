@@ -20,6 +20,7 @@ export type ReceiptTarget =
   | "FDR_LOAN_INTEREST"
   | "LEASE_PRINCIPAL"
   | "LEASE_PROFIT"
+  | "LEASE_BUYOUT"
   | "NONE";
 
 export interface ReceiptSubType {
@@ -51,6 +52,7 @@ export const RECEIPT_CODES: Record<ReceiptCode, readonly ReceiptSubType[]> = {
     st("LEASE_RENTAL", "1050", "LEASE_PRINCIPAL"),
     st("LEASE_PROFIT", "4018", "LEASE_PROFIT"),
     st("LEASE_DOWN_PAYMENT", "1050", "LEASE_PRINCIPAL"),
+    st("LEASE_BUYOUT", "4018", "LEASE_BUYOUT"),
   ],
 };
 

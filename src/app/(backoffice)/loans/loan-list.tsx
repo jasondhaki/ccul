@@ -33,7 +33,10 @@ export function LoanList({ tab, loans, canApply }: { tab: LoanTab; loans: Loan[]
     <main className="mx-auto max-w-7xl space-y-4 p-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-xl font-semibold text-blue-900">{t("loanDesk.title")}</h1>
-        {canApply && <Link href="/loans/apply" className="min-h-10 rounded-md bg-blue-900 px-4 py-2 text-sm font-medium text-white hover:bg-blue-800">{t("loanDesk.apply")}</Link>}
+        <div className="flex gap-2">
+          <Link href="/leases" className="min-h-10 rounded-md border border-stone-300 px-4 py-2 text-sm hover:bg-stone-100">{t("leaseDesk.title")}</Link>
+          {canApply && <Link href="/loans/apply" className="min-h-10 rounded-md bg-blue-900 px-4 py-2 text-sm font-medium text-white hover:bg-blue-800">{t("loanDesk.apply")}</Link>}
+        </div>
       </div>
       <nav className="flex flex-wrap gap-1 border-b border-stone-300" aria-label={t("loanDesk.status")}>
         {TABS.map((k) => (

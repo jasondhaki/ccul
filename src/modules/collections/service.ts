@@ -95,6 +95,7 @@ const KIND_OF: Record<ReceiptTarget, AccountKind | null> = {
   FDR_LOAN_INTEREST: "LOAN",
   LEASE_PRINCIPAL: "LEASE",
   LEASE_PROFIT: "LEASE",
+  LEASE_BUYOUT: "LEASE",
   NONE: null,
 };
 
@@ -115,7 +116,8 @@ async function candidates(tx: Tx, kind: AccountKind, memberId: string): Promise<
       });
     case "LEASE": {
       const rows = await tx.leaseAccount.findMany({
-        where: { memberId, lifecycleStatus: { notIn: ["SETTLED", "REJECTED", "REPOSSESSED"] } },
+        // Settled leases stay selectable until ownership transfers, for the buyout fee.
+        where: { memberId, lifecycleStatus: { notIn: ["REJECTED", "REPOSSESSED"] }, ownershipStatus: "SAMITI_OWNED" },
         select: { id: true, leaseNumber: true },
       });
       return rows.map((r) => ({ id: r.id, accountNumber: r.leaseNumber }));
@@ -348,6 +350,7 @@ async function applyLine(tx: Tx, c: LineCtx, line: PostedLine, sign: 1 | -1): Pr
 
     case "LEASE_PRINCIPAL":
     case "LEASE_PROFIT":
+    case "LEASE_BUYOUT":
       return applyLeaseLine(tx, c, line, sign, a);
   }
 }
@@ -494,6 +497,20 @@ async function applyLeaseLine(tx: Tx, c: LineCtx, line: PostedLine, sign: 1 | -1
   const lease = await tx.leaseAccount.findUniqueOrThrow({ where: { id } });
   if (lease.memberId !== c.memberId) throw unprocessable("ACCOUNT_MEMBER_MISMATCH", `Code ${line.rowCode}: account does not belong to this member.`);
   const base = { referenceAccountType: "LEASE" as const, referenceAccountId: id, referenceAccountNo: lease.leaseNumber, rowCode: line.rowCode };
+
+  if (line.subTypeKey === "LEASE_BUYOUT") {
+    if (sign > 0) {
+      if (!money(lease.outstandingBalance).isZero()) throw unprocessable("BUYOUT_BEFORE_RENTALS", `${lease.leaseNumber}: all rentals must be paid before the buyout fee.`);
+      if (lease.ownershipStatus !== "SAMITI_OWNED") throw unprocessable("LEASE_NOT_ACTIVE", `${lease.leaseNumber}: ownership has already changed.`);
+      if (!line.amount.eq(money(lease.buyoutResidualAmount))) throw unprocessable("BUYOUT_MISMATCH", `${lease.leaseNumber}: buyout fee is ${money(lease.buyoutResidualAmount).toFixed(2)}.`);
+      const paid = await tx.receiptLineItem.count({ where: { targetSubAccountId: id, subTypeKey: "LEASE_BUYOUT", receiptId: { not: c.receiptId }, receipt: { status: "POSTED" } } });
+      if (paid > 0) throw unprocessable("BUYOUT_ALREADY_PAID", `${lease.leaseNumber}: buyout fee already received.`);
+    } else if (lease.ownershipStatus !== "SAMITI_OWNED") {
+      throw unprocessable("REVERSAL_BLOCKED", `${lease.leaseNumber}: ownership was already transferred on this buyout.`);
+    }
+    await postSubLedgerTx(tx, subLedger(c, sign, { ...base, transactionType: "LEASE_RENTAL_PAYMENT", balanceAfter: money(lease.outstandingBalance), remarks: "Buyout / transfer fee" }, line.amount));
+    return;
+  }
 
   if (line.subTypeKey === "LEASE_DOWN_PAYMENT") {
     if (sign > 0) {
