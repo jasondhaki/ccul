@@ -34,7 +34,7 @@ export const RECEIPT_ROLES = ["SUPER_ADMIN", "MANAGER", "ACCOUNTANT", "TELLER"] 
 export const REVERSAL_ROLES = ["SUPER_ADMIN", "MANAGER"] as const;
 export const PAYMENT_MODES = ["CASH", "BANK_TRANSFER", "CHEQUE", "MFS_BKASH", "MFS_NAGAD", "MFS_ROCKET"] as const;
 
-const amountString = z.preprocess(
+export const amountString = z.preprocess(
   (v) => (typeof v === "string" ? normalizeBengaliDigits(v).trim() : v),
   z.string().regex(/^\d{1,13}(\.\d{1,2})?$/, "validation.invalidAmount"),
 );

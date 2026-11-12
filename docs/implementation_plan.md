@@ -141,7 +141,7 @@
 ### Phase 6: Two-Stage Mobile Field Collections, Batch Reconciliation & Cron Jobs (`[ ]`)
 **Required Context Files:** `docs/04-workflows-and-api.md`, `docs/05-ui-ux-and-views.md`, `docs/06-architecture-and-infra.md`
 
-* [ ] **6.1 Mobile Field Officer Interface (`(field-mobile)` Route Group)**
+* [x] **6.1 Mobile Field Officer Interface (`(field-mobile)` Route Group)**
   * Build the thumb-friendly mobile layout (`/field/due-list`, `/field/collect/[memberId]`, `/field/my-batch`) with $\ge 48\text{px}$ touch targets and strict server-side area/officer scope isolation.
   * Build 2-Tap Quick *Kisti* Collection bottom sheet staging `CollectionBatchItem` rows with client-generated UUID `idempotencyKey` and Provisional Field Receipt generation (`অস্থায়ী মাঠ আদায় স্লিপ`).
   * Build Officer End-of-Day Batch Submission (`OPEN` $\rightarrow$ `SUBMITTED`).

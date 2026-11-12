@@ -156,7 +156,7 @@
       "LEASE_RENTAL": "Lease Rental",
       "LEASE_PROFIT": "Lease Rental Profit",
       "LEASE_DOWN_PAYMENT": "Lease Down Payment",
-    "LEASE_BUYOUT": "Lease Buyout / Transfer Fee"
+      "LEASE_BUYOUT": "Lease Buyout / Transfer Fee"
     }
   },
   "paymentModes": {
@@ -1016,5 +1016,45 @@
       "STEP_UP_LOCKED": "Too many incorrect PIN attempts. Try again in 15 minutes.",
       "generic": "Could not complete the request. Nothing was saved."
     }
+  },
+  "field": {
+    "dueListTitle": "Today's Due List",
+    "searchPlaceholder": "Search name, member no or mobile",
+    "membersCount": "{count} members",
+    "schemeDue": "MSS/CESS due",
+    "loanDue": "Loan kisti due",
+    "totalDue": "Total due",
+    "collectedToday": "Collected today: {amount}",
+    "nothingDue": "No dues this month",
+    "collectTitle": "Quick Kisti Collection",
+    "paymentMode": "Payment mode",
+    "trxId": "MFS transaction ID",
+    "confirmCash": "Confirm Cash Received",
+    "confirmMfs": "Confirm Payment Received",
+    "total": "Total",
+    "back": "Back",
+    "noLines": "Enter at least one amount.",
+    "invalidAmount": "Check the amounts entered.",
+    "offline": "Offline — cannot save until connected",
+    "retry": "Retry (same key, no duplicate)",
+    "slipTitle": "Provisional Field Collection Slip",
+    "slipNo": "Slip No",
+    "slipNote": "Provisional slip. The official receipt is issued after office verification.",
+    "collector": "Collector",
+    "printSlip": "Print Slip",
+    "nextMember": "Next Member",
+    "noBatch": "No collections yet today.",
+    "expectedCash": "Cash to hand over",
+    "mfsTotal": "MFS collected",
+    "slips": "{count} slips",
+    "submitBatch": "Submit Batch to Manager",
+    "confirmSubmit": "Tap again to confirm. No more collections can be added to this batch.",
+    "submitted": "Batch submitted to the manager.",
+    "managerNote": "Manager note: {note}",
+    "area": "Area",
+    "membersInScope": "Members in scope",
+    "todayCollected": "Collected today",
+    "phone": "Phone",
+    "posted": "Posted"
   }
 }

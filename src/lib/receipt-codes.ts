@@ -77,3 +77,10 @@ export function paymentModeGl(mode: PaymentMode): "1010" | "1020" | "1030" {
   if (mode === "BANK_TRANSFER" || mode === "CHEQUE") return "1020";
   return "1030";
 }
+
+/** Sub-types a Field Officer may stage in the field: recurring dues only. Fees, FDR funding and lease down-payments / buyouts are counter-only. */
+export const FIELD_SUBTYPES: ReadonlySet<string> = new Set([
+  "SHARE_DEPOSIT", "SHARE_FINE", "LOAN_PRINCIPAL", "LOAN_INTEREST", "LPPF_CONTRIBUTION", "LOAN_FINE", "GENERAL_SAVINGS_DEPOSIT",
+  "MSS_DEPOSIT", "CESS_DEPOSIT", "TERM_DEPOSIT_FINE", "SAVINGS_FINE", "FDR_LOAN_PRINCIPAL", "FDR_LOAN_INTEREST", "LEASE_RENTAL", "LEASE_PROFIT",
+]);
+export const FIELD_PAYMENT_MODES = ["CASH", "MFS_BKASH", "MFS_NAGAD", "MFS_ROCKET"] as const;
