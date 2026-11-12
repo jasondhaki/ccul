@@ -319,6 +319,10 @@
     "retainedEarnings": "Retained Earnings"
   },
   "validation": {
+    "nomineeShareExact": "Nominee shares must total exactly 100.00%.",
+    "invalidPercent": "Enter a percentage between 0.01 and 100 (max 2 decimals).",
+    "invalidMemberNumber": "Member No may contain only letters, digits and dashes.",
+    "invalidEmail": "Enter a valid email address.",
     "required": "This field is required.",
     "invalidMobile": "Enter a valid Bangladesh mobile number (01XXXXXXXXX).",
     "invalidNid": "NID / Birth Certificate must be 10, 13 or 17 digits.",
@@ -443,6 +447,34 @@
       "THURSDAY": "Thursday",
       "FRIDAY": "Friday"
     }
+  },
+  "enroll": {
+    "identity": "Identity & KYC",
+    "contact": "Contact & Address",
+    "parish": "Parish & Field Assignment",
+    "media": "Photo & Specimen Signature",
+    "autoNumber": "Leave blank to assign the next member number automatically.",
+    "dateHint": "DD-MM-YYYY",
+    "birthPlace": "Place of Birth",
+    "workplaceAddress": "Workplace Address",
+    "secondaryPhone": "Secondary Phone",
+    "notes": "Notes",
+    "sameAsPresent": "Same as present address",
+    "noOfficer": "— Not assigned —",
+    "useCamera": "Use Camera",
+    "chooseFile": "Choose File",
+    "capture": "Capture",
+    "retake": "Retake",
+    "clear": "Remove",
+    "cameraUnavailable": "Camera is not available. Choose a file instead.",
+    "photoHint": "Auto-cropped to passport size (3.5 × 4.5 cm). JPG/PNG/WebP, max 2 MB.",
+    "signatureHint": "Clear signature on white paper. JPG/PNG/WebP, max 2 MB.",
+    "splitEqually": "Split Equally",
+    "success": "Member {memberNumber} enrolled. Accounts {share} and {savings} opened.",
+    "viewProfile": "Open Member Profile",
+    "enrollAnother": "Enroll Another Member",
+    "openingNote": "Share and savings accounts open with zero balance; collect the opening deposit and admission fee on a Collection Receipt.",
+    "fixErrors": "Please correct the highlighted fields."
   },
   "common": {
     "loading": "Loading…",

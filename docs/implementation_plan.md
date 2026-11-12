@@ -84,7 +84,7 @@
 
 * [x] **3.1 Parish / Area Center Management**
   * Build CRUD service and UI for `AreaCenter` (`মণ্ডলী` / Parish zones) and Field Officer assignment.
-* [ ] **3.2 Member Enrollment, KYC Validation & Default Accounts**
+* [x] **3.2 Member Enrollment, KYC Validation & Default Accounts**
   * Implement `src/lib/validations/kyc.ts` enforcing BD mobile regex (`^01[3-9]\d{8}$`), 10/13/17-digit NID/Birth Cert validation, and $1$–$3$ Nominees summing strictly to $100.00\%$ (`sharePercentage`).
   * Build `POST /api/members` atomic transaction that creates the `Member`, `Nominee` records, default `ShareAccount` (`SH-XXXX`), and default `SavingsAccount` (`GS-XXXX`).
   * Build Member Enrollment UI (`/members/new`) with bilingual name inputs (`fullNameEn`, `fullNameBn`), Parish selector (`churchName`), browser webcam/file photo uploader (passport $3.5\text{cm} \times 4.5\text{cm}$ crop), Specimen Signature (`নমুনা স্বাক্ষর`) uploader, and dynamic Nominee share builder.
