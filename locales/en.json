@@ -812,6 +812,7 @@
     }
   },
   "loanDesk": {
+    "noticeNotEligible": "A defaulter notice can be printed only for a loan in default (≥ the configured consecutive missed months).",
     "title": "Loans, Leases & Defaulters",
     "apply": "New Loan Application",
     "tabs": {
@@ -1089,5 +1090,61 @@
     "verifiedBy": "Verified by {name}",
     "submittedCash": "Submitted cash",
     "readOnly": "Only a Manager can verify batches."
+  },
+  "jobs": {
+    "title": "Scheduled Jobs",
+    "intro": "Background jobs run automatically (Asia/Dhaka time). Every job is idempotent — use Run now to catch up if the server was off.",
+    "runNow": "Run now",
+    "running": "Running…",
+    "failed": "Job failed",
+    "neverRun": "Never run yet.",
+    "lastRun": "Last run {date} by {by} ({trigger})",
+    "triggers": {
+      "SCHEDULED": "scheduled",
+      "MANUAL": "manual",
+      "STARTUP": "server start"
+    },
+    "skipped": {
+      "GRACE_PERIOD": "grace period still open"
+    },
+    "names": {
+      "EOD_SAVINGS_SNAPSHOT": "End-of-day savings balance snapshot",
+      "LATE_FEE_ASSESSMENT": "Late fee assessment (codes 05, 06, 09)",
+      "DEFAULTER_DETECTION": "Defaulter detection & SMS / email alerts",
+      "BIANNUAL_INTEREST_DRAFT": "Bi-annual savings interest draft"
+    },
+    "schedules": {
+      "EOD_SAVINGS_SNAPSHOT": "Daily 23:55 · backfills any missed days of the month on server start",
+      "LATE_FEE_ASSESSMENT": "00:05 from the 11th · waits until the day after the holiday-shifted grace day",
+      "DEFAULTER_DETECTION": "09:00 from the 11th · member alert at the defaulter threshold, guarantors at 4 months",
+      "BIANNUAL_INTEREST_DRAFT": "30 June & 31 December at 18:00 · post it from Savings → Bi-Annual Interest"
+    },
+    "fields": {
+      "from": "From",
+      "through": "Through",
+      "snapshotsInserted": "Snapshots added",
+      "skipped": "Skipped",
+      "graceEnd": "Grace ends",
+      "loans": "Loans fined",
+      "loanFines": "Loan fines",
+      "termDeposits": "MSS/CESS fined",
+      "termFines": "MSS/CESS fines",
+      "shares": "Share accounts fined",
+      "shareFines": "Share fines",
+      "newDefaulters": "New defaulters",
+      "loansInDefault": "Loans in default",
+      "termDepositsInDefault": "MSS/CESS in default",
+      "smsSent": "SMS sent",
+      "smsFailed": "SMS failed",
+      "emailsSent": "Emails sent",
+      "guarantorAlerts": "Guarantor alerts",
+      "year": "Year",
+      "period": "Half-year",
+      "postingDate": "Posting date",
+      "accounts": "Accounts",
+      "postable": "Postable",
+      "alreadyPosted": "Already posted",
+      "totalInterest": "Total interest"
+    }
   }
 }

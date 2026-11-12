@@ -91,6 +91,7 @@ export function LoanDetail({ loan: l, canDecide }: { loan: Loan; canDecide: bool
         </div>
         <div className="flex items-center gap-2">
           <span className="rounded bg-stone-100 px-3 py-1 text-sm font-semibold">{t(`status.${l.lifecycleStatus}` as TranslationKey)}</span>
+          {l.lifecycleStatus === "DEFAULTER" && <Link href={`/loans/${l.id}/notice`} className="rounded-md bg-rose-700 px-3 py-1.5 text-sm font-medium text-white hover:bg-rose-800">📄 {t("actions.printDefaulterNotice")}</Link>}
           {open && <Link href={`/collections/new?member=${encodeURIComponent(l.member.memberNumber)}`} className="rounded-md bg-emerald-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-emerald-700">{t("loanDesk.collect")}</Link>}
         </div>
       </div>

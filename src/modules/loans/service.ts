@@ -513,3 +513,45 @@ export async function getLoan(user: SessionUser, id: string) {
 }
 
 
+
+/**
+ * Data for the তাগিদ পত্র (Defaulter Notice Letter, ui spec §5.3.4): overdue principal, interest
+ * and fines on installments past due, guarantors for CC, and a 15-day settlement deadline.
+ * Available once the loan is DEFAULTER or has ≥ SystemSetting.defaulterMonthsThreshold missed months.
+ */
+export async function getDefaulterNotice(user: SessionUser, id: string) {
+  const loan = await prisma.loanAccount.findFirst({
+    where: { id, member: buildMemberScopeWhere(user) },
+    include: {
+      member: { select: { memberNumber: true, fullNameEn: true, fullNameBn: true, fatherOrHusbandName: true, presentAddress: true, mobileNumber: true } },
+      guarantors: { where: { OR: [{ relationship: null }, { relationship: { not: "SELF" } }] }, select: { guarantorName: true, guarantorPhone: true, guarantorAddress: true }, orderBy: { createdAt: "asc" } },
+      repaymentSchedule: { orderBy: { installmentNo: "asc" } },
+    },
+  });
+  if (!loan) throw new HttpError(404, "LOAN_NOT_FOUND", "Loan not found.");
+  const { defaulterMonthsThreshold } = await prisma.systemSetting.findUniqueOrThrow({ where: { id: "default" }, select: { defaulterMonthsThreshold: true } });
+  const today = businessToday();
+  const overdue = loan.repaymentSchedule.filter((r) => !r.isPaid && r.status !== "WAIVED" && r.dueDate < today);
+  const principal = sum(overdue.map((r) => Decimal.max(ZERO, money(r.principalDue).minus(money(r.principalPaid)))));
+  const interest = sum(overdue.map((r) => Decimal.max(ZERO, money(r.interestDue).minus(money(r.interestPaid)))));
+  const fine = money(loan.unpaidLoanFine);
+  const total = principal.plus(interest).plus(fine);
+  return {
+    eligible: loan.lifecycleStatus === "DEFAULTER" || loan.consecutiveMissedCount >= defaulterMonthsThreshold,
+    accountNumber: loan.accountNumber,
+    lifecycleStatus: loan.lifecycleStatus,
+    missedMonths: loan.consecutiveMissedCount,
+    principalOutstanding: money(loan.principalOutstanding).toFixed(2),
+    disbursementDate: loan.disbursementDate ? isoDate(loan.disbursementDate) : null,
+    oldestDueDate: overdue[0] ? isoDate(overdue[0].dueDate) : null,
+    overduePrincipal: principal.toFixed(2),
+    overdueInterest: interest.toFixed(2),
+    unpaidFine: fine.toFixed(2),
+    totalDue: total.toFixed(2),
+    totalInWords: amountInWords(total),
+    issueDate: isoDate(today),
+    deadline: isoDate(new Date(today.getTime() + 15 * 86_400_000)),
+    member: loan.member,
+    guarantors: loan.guarantors,
+  };
+}

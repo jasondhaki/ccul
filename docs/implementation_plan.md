@@ -138,7 +138,7 @@
 
 ---
 
-### Phase 6: Two-Stage Mobile Field Collections, Batch Reconciliation & Cron Jobs (`[ ]`)
+### Phase 6: Two-Stage Mobile Field Collections, Batch Reconciliation & Cron Jobs (`[x]`)
 **Required Context Files:** `docs/04-workflows-and-api.md`, `docs/05-ui-ux-and-views.md`, `docs/06-architecture-and-infra.md`
 
 * [x] **6.1 Mobile Field Officer Interface (`(field-mobile)` Route Group)**
@@ -147,7 +147,7 @@
   * Build Officer End-of-Day Batch Submission (`OPEN` $\rightarrow$ `SUBMITTED`).
 * [x] **6.2 Manager End-of-Day Batch Reconciliation Desk (`/collections/batches`)**
   * Build split-screen reconciliation desk with physical note denomination calculator ($1000, 500, 200, 100, 50, 20, 10\text{ BDT}$), discrepancy flagging (`DISCREPANCY`), and atomic **Approve & Post Batch** (`POST /api/collections/batches/[batchId]/verify`) that commits all items to `CollectionReceipt`, `SubLedgerTransaction`, and `JournalEntry` in a single `prisma.$transaction()`.
-* [ ] **6.3 Automated Background Cron Jobs & Bangladeshi Bulk SMS Gateway**
+* [x] **6.3 Automated Background Cron Jobs & Bangladeshi Bulk SMS Gateway**
   * Implement `src/lib/sms-gateway.ts` (SSL Wireless / MimSMS / GreenWeb / BulkSMSBD + Console Mock) and Nodemailer email dispatcher.
   * Implement `src/jobs/scheduler.ts` + manual Admin trigger controls for:
     1. **23:55 Daily:** EOD `SavingsDailyBalance` snapshot + missing-day self-healing backfill.

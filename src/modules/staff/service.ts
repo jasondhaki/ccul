@@ -155,6 +155,7 @@ export async function changeStaffStatus(actor: SessionUser, targetId: string, in
 /** Staff directory with portfolio counts for the management screen. */
 export function listStaff() {
   return prisma.user.findMany({
+    where: { id: { not: "system-scheduler" } }, // background-job actor, not a person
     orderBy: [{ status: "asc" }, { role: "asc" }, { username: "asc" }],
     select: {
       id: true,

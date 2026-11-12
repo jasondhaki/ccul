@@ -178,7 +178,8 @@ export interface SubLedgerInput {
   externalTrxId?: string | null;
   collectedOrPreparedBy: string;
   reconciliationBatchId?: string | null;
-  journalEntryId: string;
+  /** null only for memo rows with no GL effect (late-fine assessment; income is recognised on collection). */
+  journalEntryId: string | null;
   remarks?: string | null;
 }
 
