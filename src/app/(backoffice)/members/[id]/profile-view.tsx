@@ -207,6 +207,7 @@ export function ProfileView({ member: m, trackers, maxWithdrawable, shareUnitVal
                   [t("accounts.maturityDate"), date(f.maturityDate)],
                   [t("member.status"), <StatusText key="s" status={f.status} extra={f.lienLockedForLoan ? t("accounts.lienLocked") : undefined} />],
                 ]} />
+                <a href={`/savings/fdr/${f.id}/certificate`} className="mt-2 inline-block text-sm text-blue-800 underline print:hidden">📜 {t("schemes.certificate")}</a>
               </Card>
             ))}
           </div>
