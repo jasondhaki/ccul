@@ -61,7 +61,7 @@
 ### Phase 2: Authentication, RBAC, Scope Isolation & Access Credentials Vault (`[ ]`)
 **Required Context Files:** `docs/03-auth-and-credentials.md`, `docs/02-database-and-ledger-schema.md`
 
-* [ ] **2.1 Auth.js (NextAuth v5) & Instant Session Revocation**
+* [x] **2.1 Auth.js (NextAuth v5) & Instant Session Revocation**
   * Configure Auth.js v5 Credentials provider in `src/auth.ts` with `bcrypt` ($12$ rounds) password verification and JWT `tokenVersion` checking.
   * Build bilingual Login screen (`/login`) and route protection in `src/middleware.ts` separating `(backoffice)` and `(field-mobile)` route groups.
   * Persist the `[ EN | বাংলা ]` toggle to `User.preferredLanguage` for the signed-in user (cookie persistence shipped in 1.4).

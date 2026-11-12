@@ -1,0 +1,28 @@
+"use client";
+
+import { logoutAction } from "@/app/actions/auth";
+import { useLanguage } from "@/components/language-provider";
+import { LanguageToggle } from "@/components/language-toggle";
+import type { SessionUser } from "@/types/auth";
+
+/** Top bar shared by both route groups: org, signed-in staff member, language toggle, logout. */
+export function StaffBar({ user }: { user: Pick<SessionUser, "fullNameEn" | "fullNameBn" | "role"> }) {
+  const { t, locale } = useLanguage();
+  const name = locale === "bn" && user.fullNameBn ? user.fullNameBn : user.fullNameEn;
+  return (
+    <header className="flex flex-wrap items-center justify-between gap-3 border-b bg-blue-900 px-4 py-2 text-white">
+      <span className="font-semibold">{t("org.shortName")}</span>
+      <div className="flex items-center gap-3">
+        <span className="text-sm">
+          {name} · <span className="text-blue-200">{t(`roles.${user.role}`)}</span>
+        </span>
+        <LanguageToggle className="border-white/40 bg-white" />
+        <form action={logoutAction}>
+          <button type="submit" className="min-h-9 rounded-md border border-white/40 px-3 text-sm hover:bg-white/10">
+            {t("header.logout")}
+          </button>
+        </form>
+      </div>
+    </header>
+  );
+}

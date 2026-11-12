@@ -1,0 +1,15 @@
+import { redirect } from "next/navigation";
+import { getSessionUser } from "@/auth";
+import { StaffBar } from "@/components/staff-bar";
+
+export default async function BackofficeLayout({ children }: { children: React.ReactNode }) {
+  const user = await getSessionUser();
+  if (!user) redirect("/login");
+  if (user.role === "FIELD_OFFICER") redirect("/field");
+  return (
+    <>
+      <StaffBar user={user} />
+      {children}
+    </>
+  );
+}

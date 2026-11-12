@@ -4,6 +4,7 @@ import { createContext, useCallback, useContext, useMemo, useState, type ReactNo
 import { LOCALE_COOKIE, translate, type Locale, type TranslationKey, type TranslationParams } from "@/lib/i18n";
 import { formatBdt, formatDateBd } from "@/lib/formatters";
 import type { MoneyInput } from "@/lib/money";
+import { savePreferredLanguage } from "@/app/actions/preferences";
 
 interface LanguageContextValue {
   locale: Locale;
@@ -26,6 +27,8 @@ export function LanguageProvider({ initialLocale, children }: { initialLocale: L
     setLocaleState(next);
     document.cookie = `${LOCALE_COOKIE}=${next}; path=/; max-age=31536000; samesite=lax`;
     document.documentElement.lang = next;
+    // Signed-in staff: remember the choice on their account too (no-op on the login page).
+    void savePreferredLanguage(next).catch(() => undefined);
   }, []);
 
   const value = useMemo<LanguageContextValue>(

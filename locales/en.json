@@ -43,7 +43,17 @@
     "pin": "6-digit Security PIN",
     "signIn": "Sign in",
     "invalidCredentials": "Invalid username or password.",
-    "accountSuspended": "This staff account is suspended or terminated."
+    "accountSuspended": "This staff account is suspended or terminated.",
+    "signingIn": "Signing in…",
+    "sessionNote": "Sessions end automatically after 8 hours."
+  },
+  "roles": {
+    "SUPER_ADMIN": "Super Admin",
+    "MANAGER": "Manager",
+    "ACCOUNTANT": "Accountant",
+    "TELLER": "Teller",
+    "FIELD_OFFICER": "Field Officer",
+    "AUDITOR": "Auditor"
   },
   "actions": {
     "save": "Save",

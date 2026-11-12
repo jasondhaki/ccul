@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import { useLanguage } from "@/components/language-provider";
-import { LanguageToggle } from "@/components/language-toggle";
 import { amountInWords } from "@/lib/number-to-words";
 import { parseAmountInput } from "@/lib/formatters";
 import type { TranslationKey } from "@/lib/i18n";
@@ -30,7 +29,6 @@ export default function Home() {
             {t("org.registration", { regNo: "164/2001", amendedRegNo: "69/2010" })}
           </p>
         </div>
-        <LanguageToggle />
       </header>
 
       <nav>
