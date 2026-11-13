@@ -1,6 +1,6 @@
 import { getSessionUser } from "@/auth";
 import { T } from "@/components/t";
-import { prisma } from "@/lib/db";
+import { enrollmentFormOptions } from "@/modules/members/queries";
 import { MEMBER_WRITE_ROLES } from "@/modules/members/service";
 import { EnrollmentForm } from "./enrollment-form";
 
@@ -15,12 +15,7 @@ export default async function NewMemberPage() {
       </main>
     );
   }
-  const [areas, officers, churches] = await Promise.all([
-    prisma.areaCenter.findMany({ where: { isActive: true }, orderBy: { areaCode: "asc" }, select: { id: true, areaCode: true, nameEn: true, nameBn: true, churchName: true } }),
-    prisma.user.findMany({ where: { role: "FIELD_OFFICER", status: "ACTIVE" }, orderBy: { username: "asc" }, select: { id: true, username: true, fullNameEn: true, fullNameBn: true, assignedAreaId: true } }),
-    prisma.member.findMany({ distinct: ["churchName"], select: { churchName: true }, orderBy: { churchName: "asc" } }),
-  ]);
-  const churchNames = Array.from(new Set([...areas.map((a) => a.churchName), ...churches.map((c) => c.churchName)])).sort();
+  const { areas, officers, churchNames } = await enrollmentFormOptions();
   return (
     <main className="mx-auto max-w-5xl space-y-5 p-6">
       <h1 className="text-xl font-semibold text-blue-900"><T k="member.enrollment" /></h1>

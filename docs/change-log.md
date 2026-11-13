@@ -6,6 +6,49 @@ Each entry says **what changed**, **why**, **what you'll see**, **which files**,
 
 ---
 
+## #4: Edit members, delete members, edit receipts (13-11-2026)
+
+**What you asked for:** An edit option on every member profile, an option to delete a member, and a way to edit a daily collection receipt afterwards that correctly updates all the accounts.
+
+**What changed:**
+
+1. **Edit member.** Member profile → **✏️ Edit**. It opens the same form used for new members, already filled in.
+   - Everything can be changed: names, dates, NID, phones, addresses, area, church, officer, photo, signature, notes and nominees. Nominee shares must still add up to 100%.
+   - There's a new **Status** field (Active, Inactive, Suspended, Blacklisted, Closed, Deceased). Closed and Deceased stop new receipts. The closing date is filled in automatically.
+   - The member number is locked, because the SH- and GS- account numbers are built from it.
+   - Every edit is saved in the audit log with the old and new values.
+2. **Delete member.** Member profile → **Delete**. It needs a reason and the Security PIN.
+   - It only works for a member with no transactions at all, such as a duplicate or mistaken enrollment.
+   - A member who ever had money in or out can't be deleted, because the books must keep their history. The screen says so and suggests setting the status to **Closed** instead.
+   - The deletion is recorded in the audit log, including a copy of the member's details.
+3. **Edit receipt.** Open a receipt → **✏️ Edit**. The counter screen opens with the receipt's rows already filled in. Change any amount, row, account, date, payment mode or even the member, then enter a reason and the Security PIN and save.
+   - Behind the scenes, **one** database transaction cancels the original receipt (reversing every effect exactly) and posts the corrected one. Share, savings, MSS/CESS, FDR, loan and lease balances, installment schedules, liens, the GL and the passbook all update together. If anything fails, nothing changes.
+   - The original stays on file marked **"Corrected by #new: reason"**. The new receipt says **"Correction of #old: reason"** and prints automatically.
+   - It works even when the original payment closed a loan. The loan is reopened first, then the corrected amount is applied.
+   - The usual rules still apply: no dates in a closed period, no overpaying a loan, no breaking a lien.
+   - Only Super Admin and Manager can edit receipts, the same people who can reverse them.
+
+**Questions for you:** items 22 to 24 in `owner-decisions.md` (who may edit or delete, and whether a corrected receipt may get a new number).
+
+**Files:**
+- `src/modules/members/service.ts`: `updateMember`, `deleteMember`
+- `src/app/api/members/[id]/route.ts` (new): edit (PATCH) and delete (DELETE)
+- `src/app/(backoffice)/members/[id]/edit/page.tsx` (new), `member-actions.tsx` (new), `profile-view.tsx`, `page.tsx`: Edit and Delete buttons and the edit page
+- `src/app/(backoffice)/members/new/enrollment-form.tsx`: edit mode; `src/modules/members/queries.ts`: shared dropdown data
+- `src/modules/collections/service.ts`: `correctReceipt` (reverse + re-post in one transaction)
+- `src/app/api/receipts/[id]/correct/route.ts` (new); `collections/new/page.tsx`, `receipt-terminal.tsx`, `receipts/[id]/receipt-view.tsx`: edit-receipt screens
+- `locales/en.json`, `locales/bn.json`: new labels in English and বাংলা
+
+**How it was checked:**
+- 3 new unit tests:
+  - Editing a receipt that had paid off a loan reopens the loan and applies the corrected amount. Cash, savings and the GL move by exactly the corrected total.
+  - A wrong PIN or an invalid correction leaves the original untouched, and a receipt can't be edited twice.
+  - Member edit and delete rules work: nominee total, Bengali digits, a fresh member can be deleted, a member with history can't.
+- All 171 unit tests, typecheck, lint and a production build pass.
+- Browser test on a copy of the database: edited a member, tried to delete a member with history (refused), deleted a fresh member, and edited receipt #20930 from ৳200 to ৳250. Afterwards the GL balanced and every account's balance matched its ledger.
+
+---
+
 ## #3: QA pass fixes (13-11-2026)
 
 **What you asked for:** A hands-on test of the running system: click through every page as each role, fill in the forms, and fix what's broken.

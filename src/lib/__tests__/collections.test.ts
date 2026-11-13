@@ -6,7 +6,7 @@ import { prisma } from "@/lib/db";
 import { normalizeBengaliDigits } from "@/lib/formatters";
 import { addDays, businessToday, isoDate } from "@/lib/interest-calculator";
 import { Decimal, money } from "@/lib/money";
-import { createReceipt, createReceiptSchema, reverseReceipt, type CreateReceiptInput } from "@/modules/collections/service";
+import { correctReceipt, createReceipt, createReceiptSchema, reverseReceipt, type CreateReceiptInput } from "@/modules/collections/service";
 import { allocateWaterfall } from "@/modules/collections/waterfall";
 import { getTerminalContext } from "@/modules/collections/queries";
 import { postJournalEntryInsideTx } from "@/modules/ledger/service";
@@ -246,6 +246,42 @@ describe.skipIf(!reachable)("15-code receipt engine & reversal", () => {
     const after = await prisma.collectionReceipt.findUniqueOrThrow({ where: { id: r.id } });
     expect(after.status).toBe("POSTED");
     await prisma.savingsAccount.update({ where: { id: m.savings }, data: { lienLockedAmount: "500.00" } });
+  });
+
+  it("edits a receipt that settled a loan: reverse + corrected post in one transaction", async () => {
+    const cash0 = await gl("1010");
+    const sav0 = (await prisma.savingsAccount.findUniqueOrThrow({ where: { id: m.savings } })).currentBalance;
+    const { receipt: r } = await createReceipt(teller, receipt([
+      { rowCode: "03", subTypeKey: "LOAN_INTEREST", targetSubAccountId: m.loan, amount: "20" },
+      { rowCode: "02", subTypeKey: "LOAN_PRINCIPAL", targetSubAccountId: m.loan, amount: "1000" },
+    ]));
+    expect((await prisma.loanAccount.findUniqueOrThrow({ where: { id: m.loan } })).lifecycleStatus).toBe("SETTLED");
+
+    const fixed = receipt([
+      { rowCode: "03", subTypeKey: "LOAN_INTEREST", targetSubAccountId: m.loan, amount: "10" },
+      { rowCode: "02", subTypeKey: "LOAN_PRINCIPAL", targetSubAccountId: m.loan, amount: "500" },
+      { rowCode: "07", subTypeKey: "GENERAL_SAVINGS_DEPOSIT", amount: "100" },
+    ]);
+    // Wrong PIN or an invalid corrected receipt leaves the original untouched.
+    await expect(correctReceipt(manager, r.id, { reason: "Typed 1000", pin: "000000", receipt: fixed })).rejects.toMatchObject({ statusCode: 401 });
+    const overpay = receipt([{ rowCode: "02", subTypeKey: "LOAN_PRINCIPAL", targetSubAccountId: m.loan, amount: "5000" }]);
+    await expect(correctReceipt(manager, r.id, { reason: "Typed 1000", pin: "246810", receipt: overpay })).rejects.toBeTruthy();
+    expect((await prisma.collectionReceipt.findUniqueOrThrow({ where: { id: r.id } })).status).toBe("POSTED");
+    expect((await prisma.loanAccount.findUniqueOrThrow({ where: { id: m.loan } })).lifecycleStatus).toBe("SETTLED");
+
+    const fresh = await correctReceipt(manager, r.id, { reason: "Typed 1000 instead of 500", pin: "246810", receipt: fixed });
+    const old = await prisma.collectionReceipt.findUniqueOrThrow({ where: { id: r.id } });
+    expect(old.status).toBe("REVERSED");
+    expect(old.reversedReason).toBe(`Corrected by #${fresh.receiptNumber}: Typed 1000 instead of 500`);
+    expect(fresh.remarks).toBe(`Correction of #${r.receiptNumber}: Typed 1000 instead of 500`);
+    expect(fresh.totalAmount.toString()).toBe("610");
+
+    const loan = await prisma.loanAccount.findUniqueOrThrow({ where: { id: m.loan } });
+    expect(loan.principalOutstanding.toString()).toBe("500");
+    expect(loan.lifecycleStatus).not.toBe("SETTLED");
+    expect((await prisma.savingsAccount.findUniqueOrThrow({ where: { id: m.savings } })).currentBalance.minus(sav0).toString()).toBe("100");
+    expect((await gl("1010")).minus(cash0).toString()).toBe("610"); // cash reflects only the corrected receipt
+    await expect(correctReceipt(manager, r.id, { reason: "Twice", pin: "246810", receipt: fixed })).rejects.toMatchObject({ code: "ALREADY_REVERSED" });
   });
 
   it("refuses to post an unbalanced journal", async () => {

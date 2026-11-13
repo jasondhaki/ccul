@@ -3,6 +3,7 @@ import { getSessionUser } from "@/auth";
 import { prisma } from "@/lib/db";
 import { HttpError } from "@/lib/rbac";
 import { getMemberProfile, maxWithdrawableFor, savingsHalfYearTracker } from "@/modules/members/queries";
+import { MEMBER_DELETE_ROLES, MEMBER_WRITE_ROLES } from "@/modules/members/service";
 import type { Jsonify } from "@/types/json";
 import { ProfileView } from "./profile-view";
 
@@ -32,6 +33,8 @@ export default async function MemberProfilePage({ params }: { params: Promise<{ 
         trackers={Object.fromEntries(trackers)}
         maxWithdrawable={maxWithdrawable}
         shareUnitValue={settings?.shareUnitValue.toFixed(2) ?? "100.00"}
+        canEdit={(MEMBER_WRITE_ROLES as readonly string[]).includes(user.role)}
+        canDelete={(MEMBER_DELETE_ROLES as readonly string[]).includes(user.role)}
       />
     </main>
   );

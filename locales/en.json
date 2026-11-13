@@ -87,7 +87,8 @@
     "addNominee": "Add Nominee",
     "remove": "Remove",
     "verifyAndPost": "Verify & Post Batch to Main Ledger",
-    "confirmCash": "Confirm Cash Received"
+    "confirmCash": "Confirm Cash Received",
+    "delete": "Delete"
   },
   "receipt": {
     "title": "Daily Collection Receipt",
@@ -1315,5 +1316,26 @@
     "leases": "Leases",
     "statements": "Financial Statements",
     "settings": "Settings & Exports"
+  },
+  "memberEdit": {
+    "title": "Edit Member",
+    "numberFixed": "The member number can't change: the share and savings account numbers are built from it.",
+    "statusHint": "Closed or Deceased stops new receipts. Change it back any time.",
+    "keepFile": "Leave empty to keep the current one.",
+    "deleteTitle": "Delete member",
+    "deleteWarning": "Only a member with no transactions or accounts in use (e.g. a duplicate or mistaken enrollment) can be deleted. This cannot be undone. A member who has transacted must be edited and marked Closed instead.",
+    "deleteConfirm": "Delete permanently",
+    "errors": {
+      "MEMBER_HAS_HISTORY": "This member has transactions on record and cannot be deleted. Edit the member and set the status to Closed instead.",
+      "STEP_UP_FAILED": "Incorrect Security PIN.",
+      "STEP_UP_LOCKED": "Too many incorrect attempts. Try again in 15 minutes."
+    }
+  },
+  "correction": {
+    "banner": "Editing receipt #{no}. Saving cancels it and posts the corrected receipt under a new number. All balances, loans, schemes and the ledger are updated together.",
+    "reason": "Reason for the correction",
+    "save": "Save Correction & Print",
+    "missingLines": "Some lines of the original receipt couldn't be placed (code {codes}). The account may be closed. Check the rows before saving.",
+    "notEditable": "This receipt can't be edited: it was not found or it is already reversed."
   }
 }

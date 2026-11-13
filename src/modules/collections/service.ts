@@ -746,54 +746,105 @@ export async function reverseReceipt(
 
   return prisma.$transaction(
     async (tx) => {
-      const draft = await tx.collectionReceipt.findUniqueOrThrow({ where: { id: receiptId }, select: { receiptDate: true } });
-      const settings = await beginPosting(tx, draft.receiptDate);
-      await lockAccountForUpdate(tx, "CollectionReceipt", receiptId);
-      const receipt = await tx.collectionReceipt.findUniqueOrThrow({ where: { id: receiptId }, include: { lineItems: true } });
-      if (receipt.status !== "POSTED") throw new HttpError(409, "ALREADY_REVERSED", "This receipt is already reversed.");
-      if (!receipt.journalEntryId) throw new Error(`RECEIPT_WITHOUT_JOURNAL: ${receipt.receiptNumber}`);
-
-      const reversal = await reverseJournalEntryInsideTx(tx, receipt.journalEntryId, {
-        entryDate: receipt.receiptDate,
-        narration: `Reversal of Collection Receipt #${receipt.receiptNumber}: ${input.reason}`,
-        createdById: user.id,
-        referenceId: receipt.id,
-      });
-      const ctx: LineCtx = {
-        receiptId: receipt.id,
-        receiptNo: receipt.receiptNumber,
-        journalEntryId: reversal.id,
-        date: receipt.receiptDate,
-        today: businessToday(),
-        mode: receipt.paymentMode,
-        reference: receipt.bankOrMfsReference,
-        actorId: user.id,
-        memberId: receipt.memberId,
-        batchId: receipt.reconciliationBatchId,
-        defaulterThreshold: settings.defaulterMonthsThreshold,
-        shareUnit: money(settings.shareUnitValue),
-      };
-      for (const l of [...receipt.lineItems].reverse()) {
-        const { target } = resolveReceiptLine(l.rowCode, l.subTypeKey);
-        await applyLine(tx, ctx, { rowCode: l.rowCode, subTypeKey: l.subTypeKey, target, targetId: l.targetSubAccountId, accountNumber: l.accountNumber, amount: money(l.amount) }, -1);
-      }
-      await tx.collectionReceipt.update({
-        where: { id: receipt.id },
-        data: { status: "REVERSED", reversedReason: input.reason, reversedById: user.id, reversedAt: new Date() },
-      });
-      await writeAudit(tx, {
-        actor: user,
-        action: "REVERSE_RECEIPT",
-        entityType: "CollectionReceipt",
-        entityId: receipt.id,
-        before: { status: "POSTED", receiptNumber: receipt.receiptNumber, total: money(receipt.totalAmount).toFixed(2) },
-        after: { status: "REVERSED", reason: input.reason, reversalJournal: reversal.entryNumber },
-        ...meta,
-      });
-      return tx.collectionReceipt.findUniqueOrThrow({ where: { id: receipt.id }, include: receiptInclude });
+      await reverseReceiptInsideTx(tx, user, receiptId, input.reason, meta);
+      return tx.collectionReceipt.findUniqueOrThrow({ where: { id: receiptId }, include: receiptInclude });
     },
     { timeout: 20_000 },
   );
+}
+
+/** Exact inverse of a posted receipt inside the caller's transaction. Returns the original receipt row. */
+async function reverseReceiptInsideTx(tx: Tx, user: SessionUser, receiptId: string, reason: string, meta: { ipAddress?: string | null; userAgent?: string | null }) {
+  const draft = await tx.collectionReceipt.findUniqueOrThrow({ where: { id: receiptId }, select: { receiptDate: true } });
+  const settings = await beginPosting(tx, draft.receiptDate);
+  await lockAccountForUpdate(tx, "CollectionReceipt", receiptId);
+  const receipt = await tx.collectionReceipt.findUniqueOrThrow({ where: { id: receiptId }, include: { lineItems: true } });
+  if (receipt.status !== "POSTED") throw new HttpError(409, "ALREADY_REVERSED", "This receipt is already reversed.");
+  if (!receipt.journalEntryId) throw new Error(`RECEIPT_WITHOUT_JOURNAL: ${receipt.receiptNumber}`);
+
+  const reversal = await reverseJournalEntryInsideTx(tx, receipt.journalEntryId, {
+    entryDate: receipt.receiptDate,
+    narration: `Reversal of Collection Receipt #${receipt.receiptNumber}: ${reason}`.slice(0, 500),
+    createdById: user.id,
+    referenceId: receipt.id,
+  });
+  const ctx: LineCtx = {
+    receiptId: receipt.id,
+    receiptNo: receipt.receiptNumber,
+    journalEntryId: reversal.id,
+    date: receipt.receiptDate,
+    today: businessToday(),
+    mode: receipt.paymentMode,
+    reference: receipt.bankOrMfsReference,
+    actorId: user.id,
+    memberId: receipt.memberId,
+    batchId: receipt.reconciliationBatchId,
+    defaulterThreshold: settings.defaulterMonthsThreshold,
+    shareUnit: money(settings.shareUnitValue),
+  };
+  for (const l of [...receipt.lineItems].reverse()) {
+    const { target } = resolveReceiptLine(l.rowCode, l.subTypeKey);
+    await applyLine(tx, ctx, { rowCode: l.rowCode, subTypeKey: l.subTypeKey, target, targetId: l.targetSubAccountId, accountNumber: l.accountNumber, amount: money(l.amount) }, -1);
+  }
+  await tx.collectionReceipt.update({
+    where: { id: receipt.id },
+    data: { status: "REVERSED", reversedReason: reason.slice(0, 500), reversedById: user.id, reversedAt: new Date() },
+  });
+  await writeAudit(tx, {
+    actor: user,
+    action: "REVERSE_RECEIPT",
+    entityType: "CollectionReceipt",
+    entityId: receipt.id,
+    before: { status: "POSTED", receiptNumber: receipt.receiptNumber, total: money(receipt.totalAmount).toFixed(2) },
+    after: { status: "REVERSED", reason, reversalJournal: reversal.entryNumber },
+    ...meta,
+  });
+  return receipt;
+}
+
+export const correctReceiptSchema = reverseReceiptSchema.extend({ receipt: createReceiptSchema });
+
+/**
+ * "Edit" a posted receipt: in ONE transaction the corrected receipt is posted and the original is
+ * reversed (its exact inverse), so every sub-ledger, cached balance, schedule and GL line moves
+ * together or not at all. The original stays on file as REVERSED, pointing at its replacement.
+ */
+export async function correctReceipt(
+  user: SessionUser,
+  receiptId: string,
+  input: z.infer<typeof correctReceiptSchema>,
+  meta: { ipAddress?: string | null; userAgent?: string | null } = {},
+): Promise<ReceiptWithLines> {
+  const head = await prisma.collectionReceipt.findUnique({ where: { id: receiptId }, select: { status: true, receiptNumber: true, reconciliationBatchId: true } });
+  if (!head) throw new HttpError(404, "RECEIPT_NOT_FOUND", "Receipt not found.");
+  if (head.status === "REVERSED") throw new HttpError(409, "ALREADY_REVERSED", "This receipt is already reversed.");
+  await verifyStepUp(user, input.pin, { allowPassword: false, entityType: "CollectionReceipt", entityId: receiptId, ...meta });
+
+  const fresh = await prisma.$transaction(
+    async (tx) => {
+      // Reverse FIRST (a payment that closed a loan must reopen it before the corrected amount can land),
+      // then post. The settings row stays locked for the whole transaction, so the replacement is
+      // guaranteed the next auto number, which the (frozen-once-reversed) original can name up front.
+      const { nextReceiptNumber } = await beginPosting(tx, toDateOnly(input.receipt.receiptDate));
+      await reverseReceiptInsideTx(tx, user, receiptId, `Corrected by #${nextReceiptNumber}: ${input.reason}`, meta);
+      const remarks = `Correction of #${head.receiptNumber}: ${input.reason}`.slice(0, 500);
+      const created = await postCollectionReceiptInsideTx(tx, user, { ...input.receipt, manualReceiptNumber: undefined, remarks }, { reconciliationBatchId: head.reconciliationBatchId, ...meta });
+      if (created.receiptNumber !== String(nextReceiptNumber)) throw new Error(`CORRECTION_NUMBER_DRIFT: expected ${nextReceiptNumber}, got ${created.receiptNumber}`);
+      await writeAudit(tx, {
+        actor: user,
+        action: "CORRECT_RECEIPT",
+        entityType: "CollectionReceipt",
+        entityId: receiptId,
+        before: { receiptNumber: head.receiptNumber },
+        after: { replacementId: created.id, replacementNumber: created.receiptNumber, total: money(created.totalAmount).toFixed(2), reason: input.reason },
+        ...meta,
+      });
+      return created;
+    },
+    { timeout: 30_000 },
+  );
+  queueCreditAlerts([fresh.receiptNumber]);
+  return fresh;
 }
 
 /** Receipt for printing / reprint. Tellers see only their own receipts. */

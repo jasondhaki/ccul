@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { useLanguage } from "@/components/language-provider";
 import { ReceiptPrint, type PrintableReceipt, type PrintLayout, type PrintOrg } from "@/components/receipt-print";
@@ -35,7 +36,36 @@ const parseAmount = (s: string): Decimal | null => {
 };
 const todayText = () => formatDateBd(new Date());
 
-export function ReceiptTerminal({ org, initialMemberNo }: { org: PrintOrg & { nextReceiptNumber: number }; initialMemberNo: string }) {
+/** A posted receipt opened for editing: saving reverses it and posts the corrected one atomically. */
+export interface ReceiptCorrection {
+  id: string;
+  receiptNumber: string;
+  memberNumber: string;
+  dateText: string;
+  mode: Mode;
+  reference: string;
+  lines: { rowCode: string; subTypeKey: string; targetId: string | null; amount: string; note: string }[];
+}
+
+/** Lay the original receipt's lines onto the 15 rows, adding split rows for a second account on one code. */
+function prefillRows(ctx: TerminalContext, lines: ReceiptCorrection["lines"]): { rows: Row[]; missing: string[] } {
+  const rows = baseRows(ctx);
+  const missing: string[] = [];
+  for (const l of lines) {
+    const code = l.rowCode as ReceiptCode;
+    const option = (ctx.options[code] ?? []).findIndex((o) => o.subTypeKey === l.subTypeKey && (o.targetId ?? null) === l.targetId);
+    if (option < 0) {
+      missing.push(`${l.rowCode} (${l.amount})`);
+      continue;
+    }
+    const empty = rows.findIndex((r) => r.code === code && r.amount === "");
+    if (empty >= 0) rows[empty] = { ...rows[empty]!, option, amount: l.amount, note: l.note };
+    else rows.splice(rows.map((r) => r.code).lastIndexOf(code) + 1, 0, { key: uid(), code, option, amount: l.amount, note: l.note });
+  }
+  return { rows, missing };
+}
+
+export function ReceiptTerminal({ org, initialMemberNo, correction }: { org: PrintOrg & { nextReceiptNumber: number }; initialMemberNo: string; correction?: ReceiptCorrection }) {
   const { t, locale, formatMoney } = useLanguage();
   const bn = locale === "bn";
   const d = (s: string) => (bn ? toBengaliDigits(s) : s);
@@ -43,9 +73,13 @@ export function ReceiptTerminal({ org, initialMemberNo }: { org: PrintOrg & { ne
   const [memberNo, setMemberNo] = useState(initialMemberNo);
   const [ctx, setCtx] = useState<TerminalContext | null>(null);
   const [rows, setRows] = useState<Row[]>(() => baseRows(null));
-  const [dateText, setDateText] = useState(todayText);
-  const [mode, setMode] = useState<Mode>("CASH");
-  const [reference, setReference] = useState("");
+  const [dateText, setDateText] = useState(() => correction?.dateText ?? todayText());
+  const [mode, setMode] = useState<Mode>(correction?.mode ?? "CASH");
+  const [reference, setReference] = useState(correction?.reference ?? "");
+  const [fixReason, setFixReason] = useState("");
+  const [fixPin, setFixPin] = useState("");
+  const router = useRouter();
+  const pendingFill = useRef(correction ?? null);
   const [idemKey, setIdemKey] = useState(uid);
   const [busy, setBusy] = useState<"lookup" | "save" | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -108,7 +142,13 @@ export function ReceiptTerminal({ org, initialMemberNo }: { org: PrintOrg & { ne
       const data = (await res.json()) as TerminalContext;
       setCtx(data);
       setMemberNo(data.member.memberNumber);
-      setRows(baseRows(data));
+      const fill = pendingFill.current;
+      pendingFill.current = null;
+      if (fill && data.member.memberNumber === fill.memberNumber) {
+        const { rows: filled, missing } = prefillRows(data, fill.lines);
+        setRows(filled);
+        if (missing.length) setError(tRef.current("correction.missingLines", { codes: missing.join(", ") }));
+      } else setRows(baseRows(data));
       requestAnimationFrame(() => amountRefs.current[0]?.focus());
     } finally {
       if (seq === lookupSeq.current) setBusy(null);
@@ -183,12 +223,12 @@ export function ReceiptTerminal({ org, initialMemberNo }: { org: PrintOrg & { ne
       return setError(t("validation.invalidDate"));
     }
 
+    if (correction && fixReason.trim().length < 5) return setError(`${t("correction.reason")}: ${t("validation.required")}`);
+    if (correction && fixPin.length !== 6) return setError(`${t("terminal.pin")}: ${t("validation.required")}`);
+
     setBusy("save");
     try {
-      const res = await fetch("/api/receipts", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
+      const receipt = {
           idempotencyKey: idemKey,
           memberId: ctx.member.id,
           receiptDate,
@@ -206,7 +246,11 @@ export function ReceiptTerminal({ org, initialMemberNo }: { org: PrintOrg & { ne
               amount: amount!.toFixed(2),
             };
           }),
-        }),
+      };
+      const res = await fetch(correction ? `/api/receipts/${correction.id}/correct` : "/api/receipts", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(correction ? { reason: fixReason.trim(), pin: fixPin, receipt } : receipt),
       });
       const body = await res.json().catch(() => ({}));
       if (!res.ok) {
@@ -214,6 +258,10 @@ export function ReceiptTerminal({ org, initialMemberNo }: { org: PrintOrg & { ne
         const known = `terminal.errors.${code}` as TranslationKey;
         const msg = t(known);
         setError(msg === known ? (typeof body.message === "string" ? body.message : t("terminal.errors.generic")) : msg);
+        return;
+      }
+      if (correction) {
+        router.push(`/collections/receipts/${body.id}?print=1`);
         return;
       }
       setLastReceipt(body as PrintableReceipt & { id: string });
@@ -225,7 +273,7 @@ export function ReceiptTerminal({ org, initialMemberNo }: { org: PrintOrg & { ne
     } finally {
       setBusy(null);
     }
-  }, [busy, ctx, invalidRows.length, lines, optionOf, mode, reference, dateText, idemKey, total, t, clearForm]);
+  }, [busy, ctx, invalidRows.length, lines, optionOf, mode, reference, dateText, idemKey, total, t, clearForm, correction, fixReason, fixPin, router]);
 
   // Print once the freshly saved receipt is in the DOM.
   useEffect(() => {
@@ -284,6 +332,13 @@ export function ReceiptTerminal({ org, initialMemberNo }: { org: PrintOrg & { ne
             <p className="text-sm text-stone-600" lang="bn">{org.addressBn}</p>
             <p className="text-sm text-stone-600">Phone: {d(org.phone)} · Reg No: {d(org.regNo)}, Amended: {d(org.amendedRegNo)}</p>
           </header>
+
+          {correction && (
+            <p role="status" className="mt-3 rounded-md border border-amber-300 bg-amber-50 p-2 text-sm text-amber-900">
+              ✏️ {t("correction.banner", { no: d(correction.receiptNumber) })}{" "}
+              <Link href={`/collections/receipts/${correction.id}`} className="underline">{t("actions.cancel")}</Link>
+            </p>
+          )}
 
           <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <div>
@@ -444,6 +499,21 @@ export function ReceiptTerminal({ org, initialMemberNo }: { org: PrintOrg & { ne
             )}
           </fieldset>
 
+          {correction && (
+            <div className="mt-3 grid gap-3 rounded-md border border-amber-300 bg-amber-50 p-3 sm:grid-cols-[1fr_12rem]">
+              <label className="block text-sm">
+                {t("correction.reason")}
+                <input value={fixReason} onChange={(e) => setFixReason(e.target.value)} maxLength={400} className="mt-1 w-full rounded border border-stone-400 bg-white px-2 py-1" />
+              </label>
+              <label className="block text-sm">
+                {t("terminal.pin")}
+                <input type="password" inputMode="numeric" autoComplete="off" maxLength={6} value={fixPin}
+                  onChange={(e) => setFixPin(normalizeBengaliDigits(e.target.value).replace(/\D/g, ""))}
+                  className="mt-1 w-full rounded border border-stone-400 bg-white px-2 py-1 font-mono tracking-[0.4em]" />
+              </label>
+            </div>
+          )}
+
           {error && <p role="alert" className="mt-3 rounded-md bg-rose-50 p-2 text-sm text-rose-800">{error}</p>}
 
           <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-stone-300 pt-3">
@@ -457,7 +527,7 @@ export function ReceiptTerminal({ org, initialMemberNo }: { org: PrintOrg & { ne
               disabled={!ctx || !!blocked || busy !== null}
               className="min-h-11 rounded-md bg-emerald-600 px-5 font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
             >
-              {busy === "save" ? t("terminal.saving") : `💾 ${t("actions.saveAndPrint")}`}
+              {busy === "save" ? t("terminal.saving") : correction ? `💾 ${t("correction.save")}` : `💾 ${t("actions.saveAndPrint")}`}
             </button>
           </div>
         </section>

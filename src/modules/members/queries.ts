@@ -238,3 +238,14 @@ export async function memberBalances(ids: string[]): Promise<Record<string, Memb
     loanOutstanding: sum(m.loans.map((l) => l.principalOutstanding)).toFixed(2),
   }]));
 }
+
+/** Dropdown data for the enrollment and edit forms. */
+export async function enrollmentFormOptions() {
+  const [areas, officers, churches] = await Promise.all([
+    prisma.areaCenter.findMany({ where: { isActive: true }, orderBy: { areaCode: "asc" }, select: { id: true, areaCode: true, nameEn: true, nameBn: true, churchName: true } }),
+    prisma.user.findMany({ where: { role: "FIELD_OFFICER", status: "ACTIVE" }, orderBy: { username: "asc" }, select: { id: true, username: true, fullNameEn: true, fullNameBn: true, assignedAreaId: true } }),
+    prisma.member.findMany({ distinct: ["churchName"], select: { churchName: true }, orderBy: { churchName: "asc" } }),
+  ]);
+  const churchNames = Array.from(new Set([...areas.map((a) => a.churchName), ...churches.map((c) => c.churchName)])).sort();
+  return { areas, officers, churchNames };
+}

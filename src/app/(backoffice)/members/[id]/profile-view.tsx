@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils";
 import type { MemberProfile, PassbookRow, savingsHalfYearTracker } from "@/modules/members/queries";
 import type { Jsonify } from "@/types/json";
 import { STATUS_STYLE } from "../member-directory";
+import { MemberActions } from "./member-actions";
 
 type Member = Jsonify<MemberProfile>;
 type Tracker = Awaited<ReturnType<typeof savingsHalfYearTracker>>;
@@ -16,7 +17,7 @@ const TABS = ["overview", "nominees", "shareSavings", "loansLeases", "guarantorL
 type Tab = (typeof TABS)[number];
 const NOMINEE_COLORS = ["bg-blue-900", "bg-emerald-600", "bg-amber-500"];
 
-export function ProfileView({ member: m, trackers, maxWithdrawable, shareUnitValue }: { member: Member; trackers: Record<string, Tracker>; maxWithdrawable: Record<string, string>; shareUnitValue: string }) {
+export function ProfileView({ member: m, trackers, maxWithdrawable, shareUnitValue, canEdit = false, canDelete = false }: { member: Member; trackers: Record<string, Tracker>; maxWithdrawable: Record<string, string>; shareUnitValue: string; canEdit?: boolean; canDelete?: boolean }) {
   const { t, locale, formatMoney, formatDate } = useLanguage();
   const [tab, setTab] = useState<Tab>("overview");
   const d = (s: string | number) => (locale === "bn" ? toBengaliDigits(String(s)) : String(s));
@@ -46,9 +47,12 @@ export function ProfileView({ member: m, trackers, maxWithdrawable, shareUnitVal
           </p>
           <span className={cn("inline-block rounded-full px-2 py-0.5 text-xs font-medium", STATUS_STYLE[badge] ?? "bg-stone-200 text-stone-700")}>{t(`status.${badge}`)}</span>
         </div>
-        <Link href={`/members/${m.id}/id-card`} className="inline-flex min-h-10 items-center rounded-md bg-blue-900 px-4 text-sm font-medium text-white hover:bg-blue-800">
-          🪪 {t("profile.printIdCard")}
-        </Link>
+        <div className="flex flex-wrap gap-2">
+          <MemberActions id={m.id} memberNumber={m.memberNumber} canEdit={canEdit} canDelete={canDelete} />
+          <Link href={`/members/${m.id}/id-card`} className="inline-flex min-h-10 items-center rounded-md bg-blue-900 px-4 text-sm font-medium text-white hover:bg-blue-800">
+            🪪 {t("profile.printIdCard")}
+          </Link>
+        </div>
       </section>
 
       <nav role="tablist" className="flex flex-wrap gap-1 border-b">

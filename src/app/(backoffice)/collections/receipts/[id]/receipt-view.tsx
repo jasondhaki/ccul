@@ -80,6 +80,11 @@ export function ReceiptView({ receipt, org, canReverse, autoPrint = false }: { r
           </select>
           <button type="button" onClick={() => window.print()} className="min-h-10 rounded-md bg-blue-900 px-4 text-sm font-medium text-white hover:bg-blue-800">🖨 {t("actions.print")}</button>
           {canReverse && (
+            <Link href={`/collections/new?correct=${receipt.id}`} className="min-h-10 rounded-md border border-amber-400 px-4 py-2 text-sm font-medium text-amber-800 hover:bg-amber-50">
+              ✏️ {t("actions.edit")}
+            </Link>
+          )}
+          {canReverse && (
             <button type="button" onClick={() => setOpen(true)} className="min-h-10 rounded-md border border-rose-300 px-4 text-sm font-medium text-rose-700 hover:bg-rose-50">
               {t("actions.reverse")}
             </button>

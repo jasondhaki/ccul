@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { ImageCapture } from "@/components/image-capture";
 import { useLanguage } from "@/components/language-provider";
@@ -17,21 +18,26 @@ const input = "w-full rounded-md border border-stone-300 px-3 py-2 focus:border-
 const btn = "min-h-10 rounded-md px-4 text-sm font-medium disabled:opacity-50";
 const emptyNominee = (): NomineeInput => ({ fullName: "", relationship: "", address: "", phone: "", nidOrBirthCert: "", sharePercentage: "100" });
 
-const INITIAL = {
+export const INITIAL = {
   memberNumber: "", passbookNumber: "", fullNameEn: "", fullNameBn: "", fatherOrHusbandName: "", motherName: "",
   dateOfBirth: "", gender: "MALE", bloodGroup: "", nidOrBirthCertNo: "", birthPlace: "", profession: "",
   mobileNumber: "", secondaryPhone: "", email: "", presentAddress: "", permanentAddress: "", workplaceAddress: "",
   areaId: "", churchName: "", assignedOfficerId: "", admissionDate: "", notes: "",
 };
-type Fields = typeof INITIAL;
+export type Fields = typeof INITIAL;
+const STATUSES = ["ACTIVE", "INACTIVE", "SUSPENDED", "BLACKLISTED", "CLOSED", "DECEASED"] as const;
+/** Edit mode: pre-filled values; saving PATCHes the member instead of creating one. */
+export interface MemberEdit { id: string; fields: Fields; nominees: NomineeInput[]; status: string; hasPhoto: boolean; hasSignature: boolean }
 /** Mirrors the non-optional keys of memberEnrollmentSchema so labels show "*" before the clerk hits Save. */
 const REQUIRED = new Set<string>(["fullNameEn", "fullNameBn", "fatherOrHusbandName", "motherName", "dateOfBirth", "gender", "nidOrBirthCertNo", "mobileNumber", "presentAddress", "permanentAddress", "churchName"]);
 
-export function EnrollmentForm({ areas, officers, churchNames }: { areas: Area[]; officers: Officer[]; churchNames: string[] }) {
+export function EnrollmentForm({ areas, officers, churchNames, edit }: { areas: Area[]; officers: Officer[]; churchNames: string[]; edit?: MemberEdit }) {
   const { t, locale } = useLanguage();
-  const [f, setF] = useState<Fields>(INITIAL);
+  const router = useRouter();
+  const [f, setF] = useState<Fields>(edit?.fields ?? INITIAL);
+  const [status, setStatus] = useState(edit?.status ?? "ACTIVE");
   const [sameAddress, setSameAddress] = useState(false);
-  const [nominees, setNominees] = useState<NomineeInput[]>([emptyNominee()]);
+  const [nominees, setNominees] = useState<NomineeInput[]>(edit?.nominees.length ? edit.nominees : [emptyNominee()]);
   const [photo, setPhoto] = useState<Blob | null>(null);
   const [signature, setSignature] = useState<Blob | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -46,7 +52,7 @@ export function EnrollmentForm({ areas, officers, churchNames }: { areas: Area[]
   const name = (o: { fullNameEn: string; fullNameBn: string | null }) => (locale === "bn" && o.fullNameBn ? o.fullNameBn : o.fullNameEn);
 
   function payload() {
-    return { ...f, permanentAddress: sameAddress ? f.presentAddress : f.permanentAddress, nominees };
+    return { ...f, permanentAddress: sameAddress ? f.presentAddress : f.permanentAddress, nominees, ...(edit ? { status } : {}) };
   }
 
   function chooseArea(areaId: string) {
@@ -86,14 +92,19 @@ export function EnrollmentForm({ areas, officers, churchNames }: { areas: Area[]
     if (signature) form.set("signature", signature, "signature.png");
     setBusy(true);
     try {
-      const res = await fetch("/api/members", { method: "POST", body: form });
-      const data = (await res.json().catch(() => ({}))) as { member?: Result; message?: string; issues?: { path: string; message: string }[] };
-      if (!res.ok || !data.member) {
+      const res = await fetch(edit ? `/api/members/${edit.id}` : "/api/members", { method: edit ? "PATCH" : "POST", body: form });
+      const data = (await res.json().catch(() => ({}))) as { member?: Result; id?: string; message?: string; issues?: { path: string; message: string }[] };
+      if (!res.ok || !(edit ? data.id : data.member)) {
         if (data.issues) setErrors(Object.fromEntries(data.issues.map((i) => [i.path || "_", i.message])));
         setFormError(data.message ? tr(data.message) : t("enroll.fixErrors"));
         return;
       }
-      setResult(data.member);
+      if (edit) {
+        router.push(`/members/${edit.id}`);
+        router.refresh();
+        return;
+      }
+      setResult(data.member!);
       window.scrollTo({ top: 0 });
     } finally {
       setBusy(false);
@@ -127,7 +138,7 @@ export function EnrollmentForm({ areas, officers, churchNames }: { areas: Area[]
       {formError && <p role="alert" className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-800">{formError}</p>}
 
       <Section title={t("enroll.identity")}>
-        {field("memberNumber", t("member.memberNumber"), text("memberNumber", { className: cn(input, "font-mono") }), t("enroll.autoNumber"))}
+        {field("memberNumber", t("member.memberNumber"), text("memberNumber", { className: cn(input, "font-mono disabled:bg-stone-100"), disabled: !!edit }), edit ? t("memberEdit.numberFixed") : t("enroll.autoNumber"))}
         {field("passbookNumber", t("member.passbookNumber"), text("passbookNumber", { className: cn(input, "font-mono") }))}
         {field("fullNameEn", t("member.fullNameEn"), text("fullNameEn", { required: true }))}
         {field("fullNameBn", t("member.fullNameBn"), text("fullNameBn", { required: true, lang: "bn" }))}
@@ -176,6 +187,13 @@ export function EnrollmentForm({ areas, officers, churchNames }: { areas: Area[]
             <datalist id="church-names">{churchNames.map((c) => <option key={c} value={c} />)}</datalist>
           </>
         ))}
+        {edit && (
+          <Field label={t("member.status")} hint={t("memberEdit.statusHint")}>
+            <select value={status} onChange={(e) => setStatus(e.target.value)} className={input}>
+              {STATUSES.map((s) => <option key={s} value={s}>{t(`status.${s}` as TranslationKey)}</option>)}
+            </select>
+          </Field>
+        )}
         {field("assignedOfficerId", t("member.assignedOfficer"), (
           <select value={f.assignedOfficerId} onChange={set("assignedOfficerId")} className={input}>
             <option value="">{t("enroll.noOfficer")}</option>
@@ -185,8 +203,8 @@ export function EnrollmentForm({ areas, officers, churchNames }: { areas: Area[]
       </Section>
 
       <Section title={t("enroll.media")}>
-        <ImageCapture mode="photo" label={t("member.photo")} hint={t("enroll.photoHint")} value={photo} onChange={setPhoto} />
-        <ImageCapture mode="signature" label={t("member.signature")} hint={t("enroll.signatureHint")} value={signature} onChange={setSignature} />
+        <ImageCapture mode="photo" label={t("member.photo")} hint={edit?.hasPhoto ? t("memberEdit.keepFile") : t("enroll.photoHint")} value={photo} onChange={setPhoto} />
+        <ImageCapture mode="signature" label={t("member.signature")} hint={edit?.hasSignature ? t("memberEdit.keepFile") : t("enroll.signatureHint")} value={signature} onChange={setSignature} />
       </Section>
 
       <section className="space-y-3 rounded-lg border bg-white p-4">
@@ -247,6 +265,7 @@ export function EnrollmentForm({ areas, officers, churchNames }: { areas: Area[]
       </Section>
 
       <div className="flex justify-end gap-2">
+        {edit && <Link href={`/members/${edit.id}`} className={cn(btn, "inline-flex items-center border")}>{t("actions.cancel")}</Link>}
         <button type="submit" disabled={busy} className={cn(btn, "bg-blue-900 text-white hover:bg-blue-800")}>{busy ? t("common.loading") : t("actions.save")}</button>
       </div>
     </form>

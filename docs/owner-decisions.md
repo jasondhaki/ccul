@@ -73,3 +73,12 @@ I made a sensible default for each item below so the work could keep going. We'l
 20. ~~**Pushing to GitHub.** All work since Phase 6.1 is committed on this computer but not uploaded to GitHub.~~ ✅ Done: pushed to GitHub on 12-11-2026.
 
 21. **Checking the screens yourself.** The dashboard charts, the financial statements, the year-end wizard and the print layouts have passed the automated checks. The new browser tests (`npm run test:e2e`) click through them in a real browser, but a person should still look over the layouts and printouts.
+
+## Editing and deleting (Change #4)
+
+22. **Who can edit and delete.** Super Admin, Manager and Accountant can edit a member. Only Super Admin and Manager can delete a member or edit a receipt, and both need the Security PIN.
+    *Decide:* Is that the right split? Should Accountants also be allowed to edit receipts?
+
+23. **Deleting members who have transactions.** Only a member with no transactions at all (for example a duplicate or mistaken enrollment) can be deleted. Anyone who ever had money in or out can only be marked **Closed**, because the books must keep their history. *Decide:* Fine as is? (I recommend keeping it.)
+
+24. **An edited receipt gets a new number.** Editing a receipt cancels the original (it stays on file, marked "Corrected by #new") and issues the corrected receipt under the next receipt number, which is then printed. *Decide:* Is a new number acceptable, or does the office need the corrected receipt to keep the original paper number?
