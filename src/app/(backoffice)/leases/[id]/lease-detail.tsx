@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useLanguage } from "@/components/language-provider";
-import { formatDateBd, parseDateBd, toBengaliDigits } from "@/lib/formatters";
+import { formatDateBd, normalizeBengaliDigits, parseDateBd, toBengaliDigits } from "@/lib/formatters";
 import type { TranslationKey } from "@/lib/i18n";
 import { isoDate } from "@/lib/interest-calculator";
 import type { getLease } from "@/modules/leases/service";
@@ -142,7 +142,7 @@ export function LeaseDetail({ lease: l, canDecide }: { lease: Lease; canDecide: 
           ) : (
             <div className="grid gap-3 sm:grid-cols-[2fr_1fr_auto] sm:items-end">
               <label className="block text-sm">{t("leaseDesk.repossessReason")}<input value={rep.reason} onChange={(e) => setRep({ ...rep, reason: e.target.value })} maxLength={500} className={field} /></label>
-              <label className="block text-sm">{t("leaseDesk.pin")}<input type="password" inputMode="numeric" autoComplete="off" maxLength={6} value={rep.pin} onChange={(e) => setRep({ ...rep, pin: e.target.value.replace(/\D/g, "") })} className={`${field} font-mono tracking-[0.4em]`} /></label>
+              <label className="block text-sm">{t("leaseDesk.pin")}<input type="password" inputMode="numeric" autoComplete="off" maxLength={6} value={rep.pin} onChange={(e) => setRep({ ...rep, pin: normalizeBengaliDigits(e.target.value).replace(/\D/g, "") })} className={`${field} font-mono tracking-[0.4em]`} /></label>
               <button type="button" disabled={busy || rep.pin.length !== 6 || rep.reason.trim().length < 5} onClick={() => void call("repossess", { reason: rep.reason.trim(), pin: rep.pin }, () => t("leaseDesk.repossessed"))} className="min-h-10 rounded-md bg-rose-600 px-4 text-sm font-semibold text-white disabled:opacity-50">{t("leaseDesk.repossess")}</button>
             </div>
           )}

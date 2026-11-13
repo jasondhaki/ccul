@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useLanguage } from "@/components/language-provider";
 import { ReceiptPrint, type PrintableReceipt, type PrintLayout, type PrintOrg } from "@/components/receipt-print";
+import { normalizeBengaliDigits } from "@/lib/formatters";
 import type { TranslationKey } from "@/lib/i18n";
 
 type Receipt = PrintableReceipt & {
@@ -118,7 +119,7 @@ export function ReceiptView({ receipt, org, canReverse, autoPrint = false }: { r
                 autoComplete="off"
                 maxLength={6}
                 value={pin}
-                onChange={(e) => setPin(e.target.value.replace(/\D/g, ""))}
+                onChange={(e) => setPin(normalizeBengaliDigits(e.target.value).replace(/\D/g, ""))}
                 onKeyDown={(e) => e.key === "Enter" && void reverse()}
                 className="mt-1 w-full rounded border border-stone-300 p-2 font-mono tracking-[0.4em]"
               />

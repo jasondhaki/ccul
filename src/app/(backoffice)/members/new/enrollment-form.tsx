@@ -24,6 +24,8 @@ const INITIAL = {
   areaId: "", churchName: "", assignedOfficerId: "", admissionDate: "", notes: "",
 };
 type Fields = typeof INITIAL;
+/** Mirrors the non-optional keys of memberEnrollmentSchema so labels show "*" before the clerk hits Save. */
+const REQUIRED = new Set<string>(["fullNameEn", "fullNameBn", "fatherOrHusbandName", "motherName", "dateOfBirth", "gender", "nidOrBirthCertNo", "mobileNumber", "presentAddress", "permanentAddress", "churchName"]);
 
 export function EnrollmentForm({ areas, officers, churchNames }: { areas: Area[]; officers: Officer[]; churchNames: string[] }) {
   const { t, locale } = useLanguage();
@@ -115,9 +117,9 @@ export function EnrollmentForm({ areas, officers, churchNames }: { areas: Area[]
     );
   }
 
-  const field = (k: keyof Fields, label: string, el: ReactNode, hint?: string) => <Field label={label} error={errors[k] && tr(errors[k])} hint={hint}>{el}</Field>;
+  const field = (k: keyof Fields, label: string, el: ReactNode, hint?: string) => <Field label={label} required={REQUIRED.has(k)} error={errors[k] && tr(errors[k])} hint={hint}>{el}</Field>;
   const text = (k: keyof Fields, extra: Record<string, unknown> = {}) => (
-    <input name={k} value={f[k]} onChange={set(k)} aria-invalid={Boolean(errors[k])} className={cn(input, errors[k] && "border-red-600")} {...extra} />
+    <input name={k} value={f[k]} onChange={set(k)} aria-invalid={Boolean(errors[k])} aria-required={REQUIRED.has(k) || undefined} className={cn(input, errors[k] && "border-red-600")} {...extra} />
   );
 
   return (
@@ -204,14 +206,14 @@ export function EnrollmentForm({ areas, officers, churchNames }: { areas: Area[]
           );
           return (
             <div key={i} className="grid gap-3 rounded-md border border-stone-200 p-3 sm:grid-cols-6">
-              <div className="sm:col-span-2"><Field label={`${i + 1}. ${t("nominee.fullName")}`} error={err("fullName")}>{nInput("fullName")}</Field></div>
-              <Field label={t("nominee.relationship")} error={err("relationship")}>{nInput("relationship")}</Field>
+              <div className="sm:col-span-2"><Field required label={`${i + 1}. ${t("nominee.fullName")}`} error={err("fullName")}>{nInput("fullName")}</Field></div>
+              <Field required label={t("nominee.relationship")} error={err("relationship")}>{nInput("relationship")}</Field>
               <Field label={t("nominee.phone")} error={err("phone")}>{nInput("phone", { inputMode: "tel", className: cn(input, "font-mono") })}</Field>
               <Field label={t("nominee.nid")} error={err("nidOrBirthCert")}>{nInput("nidOrBirthCert", { inputMode: "numeric", className: cn(input, "font-mono") })}</Field>
-              <Field label={t("nominee.sharePercentage")} error={err("sharePercentage")}>
+              <Field required label={t("nominee.sharePercentage")} error={err("sharePercentage")}>
                 {nInput("sharePercentage", { inputMode: "decimal", className: cn(input, "text-right font-mono tabular-nums") })}
               </Field>
-              <div className="sm:col-span-5"><Field label={t("nominee.address")} error={err("address")}>{nInput("address")}</Field></div>
+              <div className="sm:col-span-5"><Field required label={t("nominee.address")} error={err("address")}>{nInput("address")}</Field></div>
               <div className="flex items-end">
                 {nominees.length > 1 && (
                   <button type="button" onClick={() => setNominees((l) => l.filter((_, j) => j !== i))} className={cn(btn, "border text-red-700")}>{t("actions.remove")}</button>
@@ -260,10 +262,10 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-function Field({ label, error, hint, children }: { label: string; error?: string | false; hint?: string; children: ReactNode }) {
+function Field({ label, error, hint, required, children }: { label: string; error?: string | false; hint?: string; required?: boolean; children: ReactNode }) {
   return (
     <label className="block space-y-1 text-sm">
-      <span className="font-medium">{label}</span>
+      <span className="font-medium">{label}{required && <span aria-hidden className="text-red-700"> *</span>}</span>
       {children}
       {hint && !error && <span className="block text-xs text-stone-500">{hint}</span>}
       {error && <span className="block text-xs text-red-700">{error}</span>}

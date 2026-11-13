@@ -121,9 +121,9 @@ function Copy({ r, org, label, layout }: { r: PrintableReceipt; org: PrintOrg; l
 export function ReceiptPrint({ receipt, org, layout }: { receipt: PrintableReceipt; org: PrintOrg; layout: PrintLayout }) {
   return (
     <div className="bg-white text-black">
-      <style>{layout === "a5" ? "@page { size: 210mm 148mm; margin: 0; }" : "@page { size: 80mm auto; margin: 0; }"}{`
-        @media print { html, body { background: #fff !important; } * { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
-      `}</style>
+      {/* One string child: two text children get a <!-- --> separator that <style> can't hydrate (React #418). */}
+      <style>{`@page { size: ${layout === "a5" ? "210mm 148mm" : "80mm auto"}; margin: 0; }
+        @media print { html, body { background: #fff !important; } * { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }`}</style>
       {layout === "a5" ? (
         <div className="flex w-[210mm] divide-x divide-dashed divide-black">
           <Copy r={receipt} org={org} layout="a5" label={`${translate("bn", "receipt.officeCopy")} / ${translate("en", "receipt.officeCopy")}`} />

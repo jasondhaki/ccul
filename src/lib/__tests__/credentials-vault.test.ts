@@ -132,6 +132,8 @@ describe.skipIf(!reachable)("credentials vault service", () => {
     expect(JSON.stringify(revealed.afterData)).not.toContain("s3cret!");
     expect(await prisma.auditLog.count({ where: { entityId: sharedId, action: "CREDENTIAL_REVEAL_FAILED", userId: manager.id } })).toBe(1);
 
+    expect(await revealCredential(manager, sharedId, { pinOrPassword: "১৩৫৭৯০" }, meta)).toEqual({ secret: "s3cret!" }); // PIN typed on a Bengali keyboard
+
     const log = await credentialAccessLog(manager, sharedId);
     expect(log.map((e) => e.action)).toEqual(expect.arrayContaining(["CREDENTIAL_REVEALED", "CREDENTIAL_REVEAL_FAILED", "CREDENTIAL_CREATED"]));
   });

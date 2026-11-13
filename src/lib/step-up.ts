@@ -1,6 +1,7 @@
 import bcrypt from "bcryptjs";
 import { writeAuditNow } from "@/lib/audit";
 import { prisma } from "@/lib/db";
+import { normalizeBengaliDigits } from "@/lib/formatters";
 import { HttpError } from "@/lib/rbac";
 import type { SessionUser } from "@/types/auth";
 
@@ -37,7 +38,8 @@ export async function verifyStepUp(user: SessionUser, pinOrPassword: unknown, op
   const row = await prisma.user.findUnique({ where: { id: user.id }, select: { pinHash: true, passwordHash: true } });
   let ok = false;
   if (row && value.length > 0 && value.length <= 200) {
-    if (row.pinHash && /^\d{6}$/.test(value)) ok = await bcrypt.compare(value, row.pinHash);
+    const pin = normalizeBengaliDigits(value); // a Bengali keyboard sends ২৪৬৮১০
+    if (row.pinHash && /^\d{6}$/.test(pin)) ok = await bcrypt.compare(pin, row.pinHash);
     if (!ok && opts.allowPassword) ok = await bcrypt.compare(value, row.passwordHash);
   }
   if (ok) return;

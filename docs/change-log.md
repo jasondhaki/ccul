@@ -6,6 +6,36 @@ Each entry says **what changed**, **why**, **what you'll see**, **which files**,
 
 ---
 
+## #3: QA pass fixes (13-11-2026)
+
+**What you asked for:** A hands-on test of the running system: click through every page as each role, fill in the forms, and fix what's broken.
+
+**What I found and fixed:**
+
+1. **Security PIN typed on a Bengali keyboard didn't work.** Typing ২৪৬৮১০ into the PIN box left it empty, so Reverse / Repossess / LPPF claim stayed greyed out. The server also rejected Bengali digits.
+   - The PIN boxes on the receipt, loan and lease screens now convert ০–৯ to 0–9 as you type.
+   - The server converts them too, so the credential vault "reveal" and other PIN checks also accept them.
+2. **Error after reversing a receipt.** The browser logged React error #418 because of how the print page-size style was written. Fixed in the receipt print component. The receipt itself was always reversed correctly.
+3. **Over-limit savings withdrawal was only caught at the end.** The clerk had to verify the signature first, then the server refused the voucher. The form now shows "Amount exceeds the maximum withdrawable balance" before the signature window opens. The server check is unchanged.
+4. **Voucher form with one account:** when the member has only one eligible account, it is now picked for you. If an account is still missing, the error now says "Account: This field is required" instead of just "This field is required".
+5. **New member form:** required fields now show a red `*` (including the nominee name, relationship, share % and address), so clerks know before pressing Save.
+6. **Sample data:** in the demo data, some passbooks showed a wrong running balance because mid-month deposits and withdrawals were posted out of date order. The seed now posts them by date. This only affects demo data created by `prisma/seed.ts`, not real records.
+
+**Checked and working, no change needed:** every page loads without errors for all 4 test roles (195 page visits), every API route requires login, wrong PIN is rejected, a receipt can't be reversed twice (409), and the GL balances.
+
+**Files:**
+- `src/lib/step-up.ts`: server accepts Bengali PIN digits
+- `src/app/(backoffice)/collections/receipts/[id]/receipt-view.tsx`, `loans/[id]/loan-detail.tsx`, `leases/[id]/lease-detail.tsx`: PIN boxes
+- `src/components/receipt-print.tsx`: React #418 fix
+- `src/app/(backoffice)/vouchers/new/voucher-form.tsx`: early over-limit check, single-account pre-select, clearer message
+- `src/app/(backoffice)/members/new/enrollment-form.tsx`: required markers
+- `prisma/seed.ts`: date-ordered demo postings
+- `src/lib/__tests__/credentials-vault.test.ts`: new check for a Bengali-keyboard PIN
+
+**How it was checked:** schema check, typecheck, lint, all 168 unit tests and a production build pass. Browser tests on a copy of the database: member registration, receipt posting and reversal (with a Bengali PIN), and the withdrawal voucher, including the over-limit block. The only error the browser logged was the expected 401 response for the wrong-PIN attempt.
+
+---
+
 ## #2: New items from `technical_requirements_specification.txt` (13-11-2026)
 
 **What you asked for:** Read the new requirements prompt, add anything we don't already have, and leave everything else alone.

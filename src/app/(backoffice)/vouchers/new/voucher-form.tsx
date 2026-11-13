@@ -1,12 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useLanguage } from "@/components/language-provider";
 import { CHART_OF_ACCOUNTS } from "@/lib/chart-of-accounts";
 import { formatDateBd, normalizeBengaliDigits, parseDateBd } from "@/lib/formatters";
 import type { TranslationKey } from "@/lib/i18n";
 import { isoDate } from "@/lib/interest-calculator";
+import { money } from "@/lib/money";
 import { amountInWords } from "@/lib/number-to-words";
 import type { VoucherMemberContext } from "@/modules/vouchers/service";
 
@@ -71,6 +72,12 @@ export function VoucherForm() {
     setAmount(c?.fixedAmount ?? "");
   };
 
+  // Most members hold exactly one eligible account; pre-select it so the clerk isn't stopped by "required".
+  const onlyChoice = choices.length === 1 ? choices[0]!.id : null;
+  useEffect(() => {
+    if (onlyChoice && !accountId) pickAccount(onlyChoice);
+  }, [onlyChoice]); // eslint-disable-line react-hooks/exhaustive-deps -- run only when the lone account changes
+
   const lookup = async () => {
     setError(null);
     setCtx(null);
@@ -84,10 +91,11 @@ export function VoucherForm() {
   };
 
   const validate = (): string | null => {
-    if (memberType && !chosen) return t("validation.required");
+    if (memberType && !chosen) return `${t("voucher.account")}: ${t("validation.required")}`;
     if (chosen?.blocked) return t(`voucher.blockedReasons.${chosen.blocked}` as TranslationKey);
     const a = normalizeBengaliDigits(amount).replace(/[,\s৳]/g, "");
     if (!/^\d{1,13}(\.\d{1,2})?$/.test(a) || Number(a) === 0) return t("validation.invalidAmount");
+    if (chosen?.max && money(a).gt(money(chosen.max))) return t("voucher.errors.INSUFFICIENT_BALANCE"); // catch it before the signature modal
     if (narration.trim().length < 3) return `${t("voucher.narration")}: ${t("validation.required")}`;
     if (type === "OFFICE_EXPENSE" && !payee.trim()) return `${t("voucher.payee")}: ${t("validation.required")}`;
     if (mode !== "CASH" && type !== "BANK_CONTRA" && !ref.trim()) return `${t("voucher.chequeRef")}: ${t("validation.required")}`;

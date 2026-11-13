@@ -732,14 +732,22 @@ async function seedSamplePortfolio(ctx: Awaited<ReturnType<typeof seedReferenceD
       if (f) disburseLoan(18, "FDR_BACKED_LOAN", "300000", "11.00", "REDUCING_BALANCE", 24, utcDate(y, mo, 21), { fdr: f, purpose: "Against FDR (60% of principal)" });
     }
 
+    // Mid-month walk-in deposits and withdrawals are queued, then posted in date order: posting them
+    // loop-by-loop put a withdrawal dated the 21st after a deposit dated the 26th, which broke the
+    // passbook's running balance and the daily snapshots the bi-annual interest is computed from.
+    const midMonth: { d: Date; run: () => void }[] = [];
     // Walk-in savings deposits through the month (and a few today).
     for (const mem of members) {
       if (!chance(0.25)) continue;
       const d = workingDay(utcDate(y, mo, randInt(11, daysInMonth(y, mo) - 2)));
-      if (d.getTime() <= TODAY.getTime() && isActive(mem, d) && d.getUTCMonth() + 1 === mo) receipt(d, mem, [savingsLine(mem, step(500, 10000, 100))]);
+      const amount = step(500, 10000, 100);
+      if (d.getTime() <= TODAY.getTime() && isActive(mem, d) && d.getUTCMonth() + 1 === mo) midMonth.push({ d, run: () => receipt(d, mem, [savingsLine(mem, amount)]) });
     }
     if (y === TODAY.getUTCFullYear() && mo === TODAY.getUTCMonth() + 1 && !isHoliday(TODAY)) {
-      for (const idx of [1, 5, 11, 14, 17, 20]) receipt(TODAY, byIdx(idx), [savingsLine(byIdx(idx), step(500, 5000, 100)), shareLine(byIdx(idx), money("100"))]);
+      for (const idx of [1, 5, 11, 14, 17, 20]) {
+        const amount = step(500, 5000, 100);
+        midMonth.push({ d: TODAY, run: () => receipt(TODAY, byIdx(idx), [savingsLine(byIdx(idx), amount), shareLine(byIdx(idx), money("100"))]) });
+      }
     }
 
     // Savings withdrawals (signature-verified vouchers) respecting lien and the 20 BDT floor.
@@ -747,15 +755,19 @@ async function seedSamplePortfolio(ctx: Awaited<ReturnType<typeof seedReferenceD
       if (!chance(0.12)) continue;
       const d = workingDay(utcDate(y, mo, randInt(12, 26)));
       if (d.getTime() > TODAY.getTime() || d.getUTCMonth() + 1 !== mo || !isActive(mem, d)) continue;
-      const sv = savings.get(mem.id)!;
-      const max = savingsMaxWithdrawable({ currentBalance: sv.balance, lienLockedAmount: sv.lien, unpaidDepositFine: 0 });
-      const amount = Decimal.min(max, step(1000, 15000, 100)).div(100).floor().mul(100);
-      if (amount.lt(500)) continue;
-      voucher({ date: d, type: "SAVINGS_WITHDRAWAL", member: mem, targetAccountId: sv.id, payee: mem.nameEn, amount, debitGl: "2020",
-        narration: `Savings withdrawal from ${sv.accountNumber} (specimen signature verified)`,
-        post: (no, jv, actor) => { sv.balance = sv.balance.minus(amount); book.snapshot(sv.id, d, sv.balance);
-          subRow(d, no, "SAVINGS_WITHDRAWAL", mem.id, "SAVINGS", sv.id, sv.accountNumber, null, amount, ZERO, sv.balance, actor, jv, "CASH", "Specimen signature verified"); } });
+      const wanted = step(1000, 15000, 100);
+      midMonth.push({ d, run: () => {
+        const sv = savings.get(mem.id)!;
+        const max = savingsMaxWithdrawable({ currentBalance: sv.balance, lienLockedAmount: sv.lien, unpaidDepositFine: 0 });
+        const amount = Decimal.min(max, wanted).div(100).floor().mul(100);
+        if (amount.lt(500)) return;
+        voucher({ date: d, type: "SAVINGS_WITHDRAWAL", member: mem, targetAccountId: sv.id, payee: mem.nameEn, amount, debitGl: "2020",
+          narration: `Savings withdrawal from ${sv.accountNumber} (specimen signature verified)`,
+          post: (no, jv, actor) => { sv.balance = sv.balance.minus(amount); book.snapshot(sv.id, d, sv.balance);
+            subRow(d, no, "SAVINGS_WITHDRAWAL", mem.id, "SAVINGS", sv.id, sv.accountNumber, null, amount, ZERO, sv.balance, actor, jv, "CASH", "Specimen signature verified"); } });
+      } });
     }
+    midMonth.sort((a, b) => a.d.getTime() - b.d.getTime()).forEach((e) => e.run()); // stable: same-day keeps draw order
 
     // Office expenses & bank interest.
     const expDay = workingDay(utcDate(y, mo, 26));

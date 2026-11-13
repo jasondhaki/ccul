@@ -196,7 +196,7 @@ export function LoanDetail({ loan: l, canDecide }: { loan: Loan; canDecide: bool
                   </select>
                 </label>
                 <label className="block text-sm sm:col-span-2">{t("loanDesk.lppfNarration")}<input value={claim.narration} onChange={(e) => setClaim({ ...claim, narration: e.target.value })} maxLength={500} className={field} /></label>
-                <label className="block text-sm">{t("loanDesk.pin")}<input type="password" inputMode="numeric" autoComplete="off" maxLength={6} value={claim.pin} onChange={(e) => setClaim({ ...claim, pin: e.target.value.replace(/\D/g, "") })} className={`${field} font-mono tracking-[0.4em]`} /></label>
+                <label className="block text-sm">{t("loanDesk.pin")}<input type="password" inputMode="numeric" autoComplete="off" maxLength={6} value={claim.pin} onChange={(e) => setClaim({ ...claim, pin: normalizeBengaliDigits(e.target.value).replace(/\D/g, "") })} className={`${field} font-mono tracking-[0.4em]`} /></label>
               </div>
               <div className="flex gap-2">
                 <button type="button" onClick={() => setClaimOpen(false)} className="min-h-10 rounded-md border border-stone-300 px-4 text-sm">{t("actions.cancel")}</button>
