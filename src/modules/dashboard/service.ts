@@ -88,7 +88,7 @@ export async function getDashboardAnalytics(horizon: Horizon, date: Date) {
     dailyFlows(scanFrom, scanTo),
     prisma.receiptLineItem.groupBy({ by: ["rowCode"], where: { receipt: { status: "POSTED", receiptDate: { gte: from, lte: date } } }, _sum: { amount: true } }),
     prisma.member.count({ where: { status: "ACTIVE" } }),
-    prisma.glAccount.findMany({ where: { code: { in: ["1010", "1020", "1030", "1040", "1045", "1050", "2020", "2030", "2040"] } }, select: { code: true, currentBalance: true } }),
+    prisma.glAccount.findMany({ where: { code: { in: ["1010", "1020", "1030", "1040", "1045", "1050", "2020", "2030", "2035", "2040"] } }, select: { code: true, currentBalance: true } }),
     prisma.systemSetting.findUniqueOrThrow({ where: { id: "default" }, select: { defaulterMonthsThreshold: true } }),
     prisma.collectionReceipt.findMany({
       where: { receiptDate: date }, orderBy: { scrollNumber: "desc" }, take: 10,
@@ -149,7 +149,7 @@ export async function getDashboardAnalytics(horizon: Horizon, date: Date) {
       quarterLabel: `Q${Math.floor(date.getUTCMonth() / 3) + 1}`,
       yearlyCollectionBdt: s(within(inflow, yearStart(date), date)),
       activeMembersCount: members,
-      totalSavingsLiabilityBdt: s(glBal("2020", "2030", "2040")),
+      totalSavingsLiabilityBdt: s(glBal("2020", "2030", "2035", "2040")),
       totalLoanPortfolioBdt: s(glBal("1040", "1045", "1050")),
       activeDefaultersCount: loanDefaulters + tdDefaulters + leaseDefaulters,
       cashInHandBdt: s(glBal("1010")),
@@ -175,7 +175,7 @@ export async function getDashboardAnalytics(horizon: Horizon, date: Date) {
         ...defaulterTds.map((t) => ({ kind: "TERM_DEPOSIT" as const, id: t.id, accountNumber: t.accountNumber, missedMonths: t.consecutiveMissedCount, balanceBdt: s(money(t.principalDeposited)), ...who(t.member) })),
       ].sort((a, b) => b.missedMonths - a.missedMonths || a.accountNumber.localeCompare(b.accountNumber)),
       maturingAccountsThisMonth: [
-        ...maturingTds.map((t) => ({ kind: t.schemeType === "CHILD_EDUCATION_SAVINGS" ? "CESS" as const : "MSS" as const, id: t.id, accountNumber: t.accountNumber, maturityDate: isoDate(t.maturityDate), amountBdt: s(money(t.expectedMaturityAmount)), ...who(t.member) })),
+        ...maturingTds.map((t) => ({ kind: t.schemeType === "CHILD_EDUCATION_SAVINGS" ? "CESS" as const : "DPS" as const, id: t.id, accountNumber: t.accountNumber, maturityDate: isoDate(t.maturityDate), amountBdt: s(money(t.expectedMaturityAmount)), ...who(t.member) })),
         ...maturingFdrs.map((f) => ({ kind: "FDR" as const, id: f.id, accountNumber: f.accountNumber, maturityDate: isoDate(f.maturityDate), amountBdt: s(money(f.maturityAmount)), ...who(f.member) })),
       ].sort((a, b) => a.maturityDate.localeCompare(b.maturityDate)),
     },

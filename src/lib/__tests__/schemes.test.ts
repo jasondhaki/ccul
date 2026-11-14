@@ -31,7 +31,7 @@ describe.skipIf(!reachable)("opening MSS / CESS schemes and FDRs", () => {
 
   it("opens an MSS with 60 installments due on the 10th and the slab maturity amount", async () => {
     const r = await openTermDeposit(user, openTermSchema.parse({ memberId: ids.member, productConfigId: ids.mss, startDate: formatIso(today) }), null);
-    expect(r.accountNumber).toBe(`MSS-${ids.memberNo}-A`);
+    expect(r.accountNumber).toBe(`DPS-${ids.memberNo}-A`);
     expect(r.expectedMaturityAmount).toBe("37000.00");
     const rows = await prisma.termInstallmentSchedule.findMany({ where: { termDepositAccountId: r.id }, orderBy: { installmentNo: "asc" } });
     expect(rows).toHaveLength(60);

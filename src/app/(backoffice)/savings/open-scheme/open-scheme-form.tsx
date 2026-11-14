@@ -22,7 +22,7 @@ interface Product {
   guaranteedMaturityAmt: string;
 }
 
-export function OpenSchemeForm({ products }: { products: Product[] }) {
+export function OpenSchemeForm({ products, title }: { products: Product[]; title: TranslationKey }) {
   const { t, locale, formatMoney } = useLanguage();
   const [member, setMember] = useState<PickedMember | null>(null);
   const [productId, setProductId] = useState(products[0]?.id ?? "");
@@ -93,7 +93,7 @@ export function OpenSchemeForm({ products }: { products: Product[] }) {
   const field = "mt-1 w-full rounded border border-stone-400 bg-white px-3 py-2";
   return (
     <main className="mx-auto max-w-3xl space-y-4 p-6">
-      <h1 className="text-xl font-semibold text-blue-900">{t("schemes.openSchemeTitle")}</h1>
+      <h1 className="text-xl font-semibold text-blue-900">{t(title)}</h1>
       <section className="space-y-4 rounded-lg border border-stone-300 bg-white p-5">
         <div className="text-sm">
           <span className="mb-1 block">{t("schemes.member")}</span>

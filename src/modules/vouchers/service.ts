@@ -214,10 +214,11 @@ async function postVoucherInsideTx(tx: Tx, user: SessionUser, input: CreateVouch
         where: { id },
         data: { status: "CLOSED", closedDate: date, unpaidLateFine: "0.00" },
       });
-      debitGl = "2030";
+      const [liabGl, expGl] = acc.schemeType === "CHILD_EDUCATION_SAVINGS" ? ["2035", "5025"] : ["2030", "5020"];
+      debitGl = liabGl;
       lines = [
-        { glAccountCode: "2030", debit: q.principal, memberId: member!.id, subAccountNo: acc.accountNumber },
-        q.interest.gte(0) ? { glAccountCode: "5020", debit: q.interest, memberId: member!.id, subAccountNo: acc.accountNumber } : { glAccountCode: "5020", credit: q.interest.neg() },
+        { glAccountCode: liabGl, debit: q.principal, memberId: member!.id, subAccountNo: acc.accountNumber },
+        q.interest.gte(0) ? { glAccountCode: expGl, debit: q.interest, memberId: member!.id, subAccountNo: acc.accountNumber } : { glAccountCode: expGl, credit: q.interest.neg() },
         { glAccountCode: "4040", credit: q.fine, memberId: member!.id, subAccountNo: acc.accountNumber, lineNarration: "Late fine deducted from payout" },
         { glAccountCode: cashGl, credit: q.payout, memberId: member!.id },
       ];

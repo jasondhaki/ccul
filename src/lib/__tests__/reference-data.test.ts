@@ -38,6 +38,8 @@ describe("15-code receipt map", () => {
     expect(resolveReceiptLine("11", "PASSBOOK_FEE").glAccountCode).toBe("4060");
     expect(resolveReceiptLine("13", "DEV_FUND").glAccountCode).toBe("2060");
     expect(resolveReceiptLine("14", "FDR_LOAN_INTEREST").glAccountCode).toBe("4015");
+    expect(resolveReceiptLine("08", "MSS_DEPOSIT").glAccountCode).toBe("2030"); // DPS
+    expect(resolveReceiptLine("08", "CESS_DEPOSIT").glAccountCode).toBe("2035"); // CESS has its own head
     expect(resolveReceiptLine("07").key).toBe("GENERAL_SAVINGS_DEPOSIT");
     expect(() => resolveReceiptLine("07", "FDR_DEPOSIT")).toThrow(/INVALID_SUBTYPE/);
     expect(() => resolveReceiptLine("16")).toThrow(/INVALID_RECEIPT_CODE/);

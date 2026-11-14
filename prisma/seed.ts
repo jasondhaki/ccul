@@ -93,8 +93,8 @@ const STAFF: { username: string; role: Role; fullNameEn: string; fullNameBn: str
 function schemeProducts() {
   const tiers = ["200", "500", "1000", "2000", "5000"];
   const plans = [
-    { type: "MONTHLY_SAVINGS_SCHEME" as const, code: "MSS", years: 5, rate: "8.00", bonusInstallments: 0, en: "Monthly Savings Scheme", bn: "মাসিক সঞ্চয় প্রকল্প" },
-    { type: "MONTHLY_SAVINGS_SCHEME" as const, code: "MSS", years: 10, rate: "9.00", bonusInstallments: 2, en: "Monthly Savings Scheme", bn: "মাসিক সঞ্চয় প্রকল্প" },
+    { type: "MONTHLY_SAVINGS_SCHEME" as const, code: "MSS", years: 5, rate: "8.00", bonusInstallments: 0, en: "DPS (Monthly Savings Scheme)", bn: "ডিপিএস (মাসিক সঞ্চয় প্রকল্প)" },
+    { type: "MONTHLY_SAVINGS_SCHEME" as const, code: "MSS", years: 10, rate: "9.00", bonusInstallments: 2, en: "DPS (Monthly Savings Scheme)", bn: "ডিপিএস (মাসিক সঞ্চয় প্রকল্প)" },
     { type: "CHILD_EDUCATION_SAVINGS" as const, code: "CESS", years: 14, rate: "9.50", bonusInstallments: 3, en: "Child Education Savings Scheme", bn: "শিশু শিক্ষা সঞ্চয়ী প্রকল্প" },
     { type: "CHILD_EDUCATION_SAVINGS" as const, code: "CESS", years: 21, rate: "10.00", bonusInstallments: 4, en: "Child Education Savings Scheme", bn: "শিশু শিক্ষা সঞ্চয়ী প্রকল্প" },
   ];
@@ -869,7 +869,8 @@ async function seedSamplePortfolio(ctx: Awaited<ReturnType<typeof seedReferenceD
   const glVsSub: [string, Decimal][] = [
     ["2010", sum([...shares.values()].map((s) => s.balance))],
     ["2020", sum([...savings.values()].map((s) => s.balance))],
-    ["2030", sum(terms.map((t) => t.principal))],
+    ["2030", sum(terms.filter((t) => t.schemeType === "MONTHLY_SAVINGS_SCHEME").map((t) => t.principal))],
+    ["2035", sum(terms.filter((t) => t.schemeType === "CHILD_EDUCATION_SAVINGS").map((t) => t.principal))],
     ["2040", sum(fdrs.filter((f) => f.start.getTime() <= TODAY.getTime()).map((f) => f.principal))],
     ["1040", sum(loans.filter((l) => l.loanType !== "FDR_BACKED_LOAN").map((l) => l.outstanding))],
     ["1045", sum(loans.filter((l) => l.loanType === "FDR_BACKED_LOAN").map((l) => l.outstanding))],

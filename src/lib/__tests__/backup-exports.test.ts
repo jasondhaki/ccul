@@ -73,7 +73,7 @@ describe.skipIf(!reachable)("excel exports", () => {
 
   it("builds the three registers", async () => {
     expect(await load("members")).toMatchObject({ fileName: "CMCCUL-Members-Shares.xlsx", sheets: ["Members"] });
-    expect(await load("schemes")).toMatchObject({ fileName: "CMCCUL-MSS-CESS-FDR.xlsx", sheets: ["MSS & CESS", "FDR"] });
+    expect(await load("schemes")).toMatchObject({ fileName: "CMCCUL-DPS-CESS-FDR.xlsx", sheets: ["DPS", "CESS", "FDR"] });
     const loans = await load("loans");
     expect(loans.sheets).toEqual(["Loans"]);
     expect(loans.wb.worksheets[0]!.getRow(2).getCell(1).value).toBe("Account No");

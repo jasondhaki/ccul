@@ -100,7 +100,7 @@ export async function openTermDeposit(user: SessionUser, input: OpenTermInput, d
   try {
     return await prisma.$transaction(async (tx) => {
       const member = await lockMember(tx, user, input.memberId);
-      const prefix = cess ? "CESS" : "MSS";
+      const prefix = cess ? "CESS" : "DPS";
       const existing = await tx.termDepositAccount.findMany({ where: { memberId: member.id }, select: { accountNumber: true } });
       const used = new Set(existing.map((e) => e.accountNumber.split("-").pop()));
       let n = existing.length;

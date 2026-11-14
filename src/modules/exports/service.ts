@@ -90,16 +90,19 @@ async function schemesWorkbook() {
     prisma.fdrAccount.findMany({ where: live, orderBy: { accountNumber: "asc" }, include: { member: { select: { memberNumber: true, fullNameEn: true, fullNameBn: true } } } }),
   ]);
   const wb = workbook();
-  addSheet(wb, "MSS & CESS", "Active MSS / CESS Register / মাসিক ও শিশু শিক্ষা সঞ্চয় প্রকল্প", [
-    { header: "Account No", key: "acc", width: 16 }, { header: "Scheme", key: "type", width: 24 }, { header: "Member No", key: "no", width: 11 }, { header: "Name", key: "name", width: 26 }, { header: "নাম", key: "bn", width: 26 },
-    { header: "Child", key: "child", width: 18 }, { header: "Monthly Kisti", key: "kisti", money: true }, { header: "Paid / Total", key: "paid", width: 11 }, { header: "Missed", key: "missed", width: 8 },
+  const tdCols = (child: boolean) => [
+    { header: "Account No", key: "acc", width: 16 }, { header: "Member No", key: "no", width: 11 }, { header: "Name", key: "name", width: 26 }, { header: "নাম", key: "bn", width: 26 },
+    ...(child ? [{ header: "Child", key: "child", width: 18 }] : []), { header: "Monthly Kisti", key: "kisti", money: true }, { header: "Paid / Total", key: "paid", width: 11 }, { header: "Missed", key: "missed", width: 8 },
     { header: "Principal Deposited", key: "principal", money: true }, { header: "Start", key: "start", width: 12 }, { header: "Maturity", key: "maturity", width: 12 },
     { header: "Expected Payout", key: "payout", money: true }, { header: "Unpaid Fine", key: "fine", money: true }, { header: "Status", key: "status", width: 11 },
-  ], tds.map((t) => ({
-    acc: t.accountNumber, type: t.schemeType, no: t.member.memberNumber, name: t.member.fullNameEn, bn: t.member.fullNameBn, child: t.childFullName ?? "",
+  ];
+  const tdRows = (type: string) => tds.filter((t) => t.schemeType === type).map((t) => ({
+    acc: t.accountNumber, no: t.member.memberNumber, name: t.member.fullNameEn, bn: t.member.fullNameBn, child: t.childFullName ?? "",
     kisti: n(t.monthlyInstallment), paid: `${t.paidInstallmentsCount}/${t.totalInstallments}`, missed: t.consecutiveMissedCount,
     principal: n(t.principalDeposited), start: d(t.startDate), maturity: d(t.maturityDate), payout: n(t.expectedMaturityAmount), fine: n(t.unpaidLateFine), status: t.status,
-  })));
+  }));
+  addSheet(wb, "DPS", "Active DPS (Monthly Savings Scheme) Register / ডিপিএস (মাসিক সঞ্চয় প্রকল্প)", tdCols(false), tdRows("MONTHLY_SAVINGS_SCHEME"));
+  addSheet(wb, "CESS", "Active Child Education Savings Scheme Register / শিশু শিক্ষা সঞ্চয়ী প্রকল্প", tdCols(true), tdRows("CHILD_EDUCATION_SAVINGS"));
   addSheet(wb, "FDR", "Active Fixed Deposit (FDR) Register / স্থায়ী আমানত", [
     { header: "Account No", key: "acc", width: 16 }, { header: "Member No", key: "no", width: 11 }, { header: "Name", key: "name", width: 26 }, { header: "নাম", key: "bn", width: 26 },
     { header: "Principal", key: "principal", money: true }, { header: "Rate %", key: "rate", width: 8 }, { header: "Months", key: "months", width: 8 }, { header: "Payout", key: "mode", width: 14 },
@@ -108,7 +111,7 @@ async function schemesWorkbook() {
     acc: f.accountNumber, no: f.member.memberNumber, name: f.member.fullNameEn, bn: f.member.fullNameBn, principal: n(f.principalAmount), rate: f.interestRate.toString(), months: f.tenureMonths,
     mode: f.payoutMode, start: d(f.startDate), maturity: d(f.maturityDate), amt: n(f.maturityAmount), lien: f.lienLockedForLoan ? "YES" : "", status: f.status,
   })));
-  return { wb, fileName: "CMCCUL-MSS-CESS-FDR.xlsx" };
+  return { wb, fileName: "CMCCUL-DPS-CESS-FDR.xlsx" };
 }
 
 async function loansWorkbook() {

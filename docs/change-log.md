@@ -6,6 +6,98 @@ Each entry says **what changed**, **why**, **what you'll see**, **which files**,
 
 ---
 
+## #8: CESS separated from DPS, on screen and in the accounts (14-11-2026)
+
+**What you asked for:** "separate the CESS from the DPS... it's a separate scheme". You chose to separate both the screens and the ledger heads.
+
+**What you'll see:**
+- **Savings** now has two separate cards, **Open DPS** and **Open CESS**, and each one lists only its own products.
+- The Excel register has separate **DPS** and **CESS** sheets. Only the CESS sheet has the child column.
+- **Balance sheet, trial balance and GL ledger:** new heads **2035 Child Education Savings (CESS) Liability** and **5025 CESS Interest & Bonus Expense**. 2030 and 5020 are now DPS only.
+
+**How the money moves now:** a CESS deposit (receipt code 08) credits 2035 instead of 2030. A CESS maturity or encashment voucher debits 2035 and 5025. DPS is unchanged (2030 / 5020).
+
+**Existing balances:** CESS money already recorded under 2030 was moved to 2035 by one balanced reclass journal, **JV-2026-00382** (14-11-2026), made by `scripts/split-cess-ledger.ts`. Nothing was deleted or edited. Afterwards, 2030 = ৳1,91,800.00 (DPS accounts) and 2035 = ৳38,700.00 (CESS accounts), each matching its accounts exactly, and the books still balance. The script is safe to run again: it only posts if something is left to move.
+
+**Still shown together, on purpose:** receipt row 08 (the paper receipt has one row for both), the field sheet's "(10)" column, the "scheme due" figure on field due lists, and the penalty-run counts. These are daily totals for collecting money, not separate products.
+
+**Files:** `src/lib/chart-of-accounts.ts`, `src/lib/receipt-codes.ts`, `src/modules/vouchers/service.ts`, `src/modules/dashboard/service.ts`, `src/modules/exports/service.ts`, `src/app/(backoffice)/savings/page.tsx`, `src/app/(backoffice)/savings/open-scheme/page.tsx` + `open-scheme-form.tsx`, `prisma/seed.ts`, `locales/en.json`, `locales/bn.json`, `scripts/split-cess-ledger.ts` (new), tests `reference-data.test.ts`, `backup-exports.test.ts`.
+
+**How it was checked:** the reclass was first run twice on a copy of the live database (the second run correctly posted nothing) and the ledger heads were compared with account totals. Typecheck and all 171 unit tests pass, with new checks that a DPS deposit posts to 2030 and a CESS deposit to 2035.
+
+---
+
+## #7: Monthly Savings Scheme is now called DPS (14-11-2026)
+
+**What you asked for:** "there's FDR... I also need DPS... add it". CMCCUL's DPS is the same product the system called the Monthly Savings Scheme (MSS / মাসিক সঞ্চয় প্রকল্প): a fixed monthly deposit for 5 or 10 years that pays a maturity amount. You confirmed it is the same thing, so it was **renamed, not duplicated**.
+
+**What you'll see:** "DPS" / "ডিপিএস" in place of "MSS" on menus, the Open Scheme page and its product list, receipt code 08, member profiles, the dashboard, loan types (DPS-backed loan), reports and the Excel register (now `CMCCUL-DPS-CESS-FDR.xlsx`). New DPS accounts are numbered `DPS-<member no>-A`; accounts already opened keep their `MSS-…` numbers.
+
+**Unchanged:** interest, maturity, fines, the general ledger and all past records. Internal codes (`MONTHLY_SAVINGS_SCHEME`, `MSS_DEPOSIT`, product codes like `MSS-5Y-500`) keep their names, so nothing already saved needed changing.
+
+**Files:** `locales/en.json`, `locales/bn.json`, `src/modules/dashboard/service.ts`, `src/modules/exports/service.ts`, `src/modules/savings/schemes.ts`, `src/app/(backoffice)/savings/open-scheme/page.tsx`, `prisma/seed.ts` (product names), two tests. The 10 DPS product names already in the live database were renamed the same way.
+
+**How it was checked:** typecheck and all 171 unit tests pass.
+
+---
+
+## #6: Temporary go-live over Tailscale, starting automatically with Windows (13-11-2026)
+
+**What you asked for:** Make the system reachable for staff until it moves to a dedicated server and domain (Tailscale chosen), and start it automatically with Windows.
+
+**The address:** **https://master-pc.tail430847.ts.net**
+- It only works on devices signed in to your Tailscale network (this PC and your tablet so far). It is not on the public internet.
+- To add a staff device: install Tailscale on it and sign in to (or invite it to) the same Tailscale account.
+
+**What was set up on this PC:**
+- `tailscale serve`: passes https traffic from that address to the app on port 3123. It stays on after a restart.
+- `.env`: `NEXTAUTH_URL` is now that address, so login redirects go there and the login cookie is a secure one.
+- The `cmccul-pg` database container now restarts by itself whenever Docker starts.
+- A Windows scheduled task, **"CMCCUL Server"**, runs `scripts/start-server.ps1` when you log in to Windows. The script:
+  - waits for Docker and the database
+  - starts the app
+  - restarts the app automatically if it ever stops
+  - writes its output to `logs/server.log`
+- To install the task on another PC: `powershell -ExecutionPolicy Bypass -File scripts\install-autostart.ps1`. To remove it: `Unregister-ScheduledTask -TaskName "CMCCUL Server"`.
+
+**Keep in mind:**
+- The app only runs while this PC is on, logged in to Windows and **not asleep**.
+- After changing the code, run `npx next build`, then restart the task (or log out and back in) so it uses the new build.
+
+**How it was checked:** I logged in as `manager` through the Tailscale address. The login redirected back to that address with a secure session, and the member list loaded. I then restarted the scheduled task and checked again: the log showed the app starting, and the address returned 200.
+
+---
+
+## #5: Option to clear out the demo data (13-11-2026)
+
+**What you asked for:** Keep the demo data for now, but have a way to clear it all out when you're ready for real data.
+
+**How to use it** (with the app stopped):
+
+```
+npm run db:clear-demo -- --yes-delete-all-members
+```
+
+- Without the `--yes-delete-all-members` part it refuses and just explains what it would do.
+- **It takes an encrypted backup first** (in the `backups` folder), so the wipe can be undone with `scripts/backup-db.ts --decrypt` and `pg_restore`.
+- **Clears:** all members, nominees and accounts (share, savings, MSS/CESS, FDR, loans, leases), receipts, vouchers, journals, sub-ledgers, field batches, the SMS log, penalty and interest records, and uploaded member photos, signatures and documents.
+- **Keeps:**
+  - staff accounts
+  - areas
+  - the chart of accounts, with every balance reset to ৳0
+  - holidays, scheme products and system settings (the closed-period lock is removed)
+  - the credential vault
+  - the audit log, which gets a "DEMO_DATA_CLEARED" entry
+- Receipt and voucher numbering continues from where it is now, so numbers never repeat.
+
+**Before real data:** each staff member should also get their own password and Security PIN. The demo ones (`Cmccul@2026` / `246810`) are written in the code.
+
+**Files:** `scripts/clear-demo-data.ts` (new), `package.json` (`db:clear-demo` command).
+
+**How it was checked:** I ran it on a throwaway copy of the test database (331 members, 408 receipts). Without the flag it refused. With the flag it took the backup, then left 0 members, receipts and journals, kept all 316 users and 41 GL accounts with zero balances, and recorded the audit entry. Typecheck and lint pass.
+
+---
+
 ## #4: Edit members, delete members, edit receipts (13-11-2026)
 
 **What you asked for:** An edit option on every member profile, an option to delete a member, and a way to edit a daily collection receipt afterwards that correctly updates all the accounts.

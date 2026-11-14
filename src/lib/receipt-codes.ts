@@ -40,7 +40,7 @@ export const RECEIPT_CODES: Record<ReceiptCode, readonly ReceiptSubType[]> = {
   "05": [st("SHARE_FINE", "4020", "SHARE_FINE")],
   "06": [st("LOAN_FINE", "4030", "LOAN_FINE")],
   "07": [st("GENERAL_SAVINGS_DEPOSIT", "2020", "SAVINGS")],
-  "08": [st("MSS_DEPOSIT", "2030", "TERM_DEPOSIT"), st("CESS_DEPOSIT", "2030", "TERM_DEPOSIT")],
+  "08": [st("MSS_DEPOSIT", "2030", "TERM_DEPOSIT"), st("CESS_DEPOSIT", "2035", "TERM_DEPOSIT")],
   "09": [st("TERM_DEPOSIT_FINE", "4040", "TERM_DEPOSIT_FINE"), st("SAVINGS_FINE", "4040", "SAVINGS_FINE")],
   "10": [st("ADMISSION_FEE", "4050", "NONE"), st("ADMISSION_FORM", "4050", "NONE"), st("LOAN_FORM", "4050", "NONE")],
   "11": [st("PASSBOOK_FEE", "4060", "NONE"), st("FDR_DEPOSIT", "2040", "FDR_DEPOSIT")],
