@@ -6,6 +6,14 @@ Each entry says **what changed**, **why**, **what you'll see**, **which files**,
 
 ---
 
+## #9: Server now really starts by itself after a restart (15-11-2026)
+
+**What you asked for:** "the server turns off everytime I shut down my pc... make it start up everytime I turn on my pc".
+
+**What was wrong:** change #6 wrote the start-up scripts but the Windows scheduled task was never actually registered on this PC, so nothing ran at logon. It is now registered ("CMCCUL Server" in Task Scheduler) and was tested by starting it once: the app came up on port 3123 and answered at https://master-pc.tail430847.ts.net. No app code changed.
+
+**Note:** it starts when you **log in** to Windows, not at the power button. Allow about a minute after login (Docker and the database start first).
+
 ## #8: CESS separated from DPS, on screen and in the accounts (14-11-2026)
 
 **What you asked for:** "separate the CESS from the DPS... it's a separate scheme". You chose to separate both the screens and the ledger heads.
